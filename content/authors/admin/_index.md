@@ -96,6 +96,14 @@ education:
     #   - lorem ipsum dolor sit amet, consectetur adipiscing elit
 # Teaching assistantships shown in the Teaching section.
 teaching:
+  - course: Robotics, Vision, and Controls Talks
+    institution: ETH Zurich
+    institution_url: 'https://ethz.ch/en.html'
+    institution_logo: eth
+    year_start: 2025
+    year_end: 2025
+    summary: |
+      Main organizer with [Prof. Robert Katzschmann](https://srl.ethz.ch/the-group/prof-robert-katzschmann.html).
   - course: Probabilistic Artificial Intelligence
     institution: ETH Zurich
     institution_url: 'https://ethz.ch/en.html'
@@ -152,6 +160,15 @@ workshops:
     venue: Humanoids 2025
     venue_full: IEEE-RAS International Conference on Humanoid Robots
     location: Seoul, South Korea
+# Invited workshop talks shown in the Service section. `title` and `url` are optional.
+talks:
+  - title: Modeling Uncertainty in Robotic World Models
+    venue: CoRL 2026
+    venue_full: Conference on Robot Learning
+    location: Austin, United States
+  - venue: IWIALS 2026
+    venue_full: International Workshop of Intelligent Autonomous Learning Systems
+    location: Kleinwalsertal, Austria
 reviewing:
   - group: Conferences
     venues: [NeurIPS, ICLR, ICML, CoRL, ICCV, RLC, RSS, IROS, ICRA]
