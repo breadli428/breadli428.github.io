@@ -9,7 +9,8 @@
       <div class="exp-col">
         <h3 data-reveal>Workshop Organization</h3>
         {{ range $i, $w := $a.Params.workshops }}
-        <article class="exp-card no-logo" data-reveal style="--i:{{ $i }}">
+        <article class="exp-card{{ if not $w.logo }} no-logo{{ end }}" data-reveal style="--i:{{ $i }}">
+          {{ with $w.logo }}{{ partial "exp-logo.html" (dict "logo" . "name" $w.venue) }}{{ end }}
           <div>
             <span class="when">{{ $w.venue }}</span>
             <h4><a href="{{ $w.url }}" target="_blank" rel="noopener">{{ $w.title }}</a></h4>
@@ -23,7 +24,8 @@
         <h3 data-reveal>Invited Workshop Speaker Talks</h3>
         {{ range $i, $t := $a.Params.talks }}
         {{- $name := $t.title | default $t.venue_full -}}
-        <article class="exp-card no-logo" data-reveal style="--i:{{ $i }}">
+        <article class="exp-card{{ if not $t.logo }} no-logo{{ end }}" data-reveal style="--i:{{ $i }}">
+          {{ with $t.logo }}{{ partial "exp-logo.html" (dict "logo" . "name" $t.venue) }}{{ end }}
           <div>
             <span class="when">{{ $t.venue }}</span>
             <h4>{{ with $t.url }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $name }}</a>{{ else }}{{ $name }}{{ end }}</h4>

@@ -157,22 +157,26 @@ workshops:
   - title: Model-Based RL in the Era of Generative World Models
     url: 'https://worldmodels-rlc.github.io/'
     venue: RLC 2026
+    logo: rlc
     venue_full: Reinforcement Learning Conference
     location: Montreal, Canada
   - title: Sim-to-Real Transfer for Humanoid Robots
     url: 'https://sites.google.com/view/sim-to-real-humanoids/home'
     venue: Humanoids 2025
+    logo: humanoids-2025
     venue_full: IEEE-RAS International Conference on Humanoid Robots
     location: Seoul, South Korea
-# Invited workshop talks shown in the Service section. `title` and `url` are optional.
+# Invited workshop talks shown in the Service section. `title`, `url` and `logo` are optional.
 talks:
   - title: Modeling Uncertainty in Robotic World Models
     url: 'https://uncertainwm2026.github.io/'
     venue: CoRL 2026
+    logo: corl-2026
     venue_full: Conference on Robot Learning
     location: Austin, United States
   - url: 'https://www.ias.informatik.tu-darmstadt.de/Workshop/IWIALS'
     venue: IWIALS 2026
+    logo: ias
     venue_full: International Workshop of Intelligent Autonomous Learning Systems
     location: Kleinwalsertal, Austria
 reviewing:
