@@ -35,7 +35,7 @@
 
   {{- /* All publications: compact rows grouped by year, with category filters and a "show all" cut-off. */ -}}
   {{- $limit := 10 -}}
-  {{- $counts := dict "all" (len $pubs) "first" 0 "conference" 0 "journal" 0 "preprint" 0 -}}
+  {{- $counts := dict "all" (len $pubs) "first" 0 "conference" 0 "journal" 0 "preprint" 0 "report" 0 -}}
   {{- range $pubs -}}
     {{- $c := partial "pub-category.html" . | string | strings.TrimSpace -}}
     {{- $counts = merge $counts (dict $c (add (index $counts $c) 1)) -}}
@@ -47,7 +47,7 @@
       <a class="more" href="https://scholar.google.com/citations?hl=en&user=kw1-DxQAAAAJ" target="_blank" rel="noopener">Google Scholar</a>
     </div>
     <div class="pub-filters" role="group" aria-label="Filter publications" data-reveal>
-      {{ range slice (slice "all" "All") (slice "first" "First author") (slice "conference" "Conference") (slice "journal" "Journal") (slice "preprint" "Preprint") }}
+      {{ range slice (slice "all" "All") (slice "first" "First author") (slice "conference" "Conference") (slice "journal" "Journal") (slice "preprint" "Preprint") (slice "report" "Technical report") }}
       {{ $n := index $counts (index . 0) }}
       {{ if gt $n 0 }}
       <button class="pub-filter" type="button" data-pub-filter="{{ index . 0 }}" aria-pressed="{{ cond (eq (index . 0) "all") "true" "false" }}">{{ index . 1 }} <span>{{ $n }}</span></button>

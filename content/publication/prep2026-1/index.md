@@ -25,5 +25,8 @@ publication_short: In *preparation*
 abstract: Details of this work will be shared as soon as they are cleared for public release. Stay tuned!
 summary: Coming soon!
 featured: true
+links:
+- name: Project
+  url: 'https://deepmind.google/models/gemini-robotics/'
 url_pdf: ''
 ---

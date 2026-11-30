@@ -45,9 +45,9 @@ student_work: true
 featured: true
 
 # Custom links (uncomment lines below)
-# links:
-# - name: Custom Link
-#   url: http://example.org
+links:
+- name: Project
+  url: 'https://sites.google.com/view/learning-more-with-less/'
 
 url_pdf: 'https://arxiv.org/abs/2501.10499'
 url_code: ''

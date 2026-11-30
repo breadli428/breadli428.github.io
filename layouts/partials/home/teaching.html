@@ -1,8 +1,8 @@
 {{- $a := .author -}}
-{{- /* Published venues of student works (preprints excluded), counted by short venue name, most papers first. */ -}}
+{{- /* Published venues of student works (preprints and technical reports excluded), counted by short venue name, most papers first. */ -}}
 {{- $venues := dict -}}
 {{- range where site.RegularPages "Section" "publication" -}}
-  {{- if and .Params.student_work (ne (partial "pub-category.html" . | string | strings.TrimSpace) "preprint") -}}
+  {{- if and .Params.student_work (not (in (slice "preprint" "report") (partial "pub-category.html" . | string | strings.TrimSpace))) -}}
     {{- $v := index (split (replaceRE `^\s*In\s+` "" (.Params.publication_short | default "")) `<span class="middot-divider"></span>`) 0 | markdownify | plainify | strings.TrimSpace -}}
     {{- with $v }}{{ $venues = merge $venues (dict . (add (index $venues . | default 0) 1)) }}{{ end -}}
   {{- end -}}

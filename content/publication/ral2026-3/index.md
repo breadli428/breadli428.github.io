@@ -17,5 +17,8 @@ abstract: 'Collaborative transport requires robots to infer partner intent throu
 summary: Collaborative transport requires robots to infer partner intent through physical interaction while maintaining stable loco-manipulation.
 student_work: true
 featured: false
+links:
+- name: Project
+  url: 'https://paint-bot.github.io/'
 url_pdf: https://arxiv.org/abs/2604.12852
 ---
