@@ -30,7 +30,7 @@
           {{ partial "exp-logo.html" (dict "logo" $t.institution_logo "name" $t.institution) }}
           <div>
             <span class="when">{{ $t.year_start }}{{ if ne (string $t.year_end) (string $t.year_start) }} – {{ with $t.year_end }}{{ . }}{{ else }}<span class="now">Present</span>{{ end }}{{ end }}</span>
-            <h4>{{ $t.course }}</h4>
+            <h4>{{ with $t.course_url }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $t.course }}</a>{{ else }}{{ $t.course }}{{ end }}</h4>
             <p class="org"><a href="{{ $t.institution_url }}" target="_blank" rel="noopener">{{ $t.institution }}</a></p>
             <div class="desc">{{ $t.summary | markdownify }}</div>
           </div>

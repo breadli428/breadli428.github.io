@@ -96,15 +96,8 @@ education:
     #   - lorem ipsum dolor sit amet, consectetur adipiscing elit
 # Teaching assistantships shown in the Teaching section.
 teaching:
-  - course: Robotics, Vision, and Controls Talks
-    institution: ETH Zurich
-    institution_url: 'https://ethz.ch/en.html'
-    institution_logo: eth
-    year_start: 2025
-    year_end: 2025
-    summary: |
-      Main organizer with [Prof. Robert Katzschmann](https://srl.ethz.ch/the-group/prof-robert-katzschmann.html).
   - course: Probabilistic Artificial Intelligence
+    course_url: 'https://las.inf.ethz.ch/teaching/pai-f26'
     institution: ETH Zurich
     institution_url: 'https://ethz.ch/en.html'
     institution_logo: eth
@@ -113,6 +106,7 @@ teaching:
     summary: |
       Teaching Assistant with [Prof. Andreas Krause](https://las.inf.ethz.ch/krausea).
   - course: Introduction to Machine Learning
+    course_url: 'https://las.inf.ethz.ch/teaching/introml-s26'
     institution: ETH Zurich
     institution_url: 'https://ethz.ch/en.html'
     institution_logo: eth
@@ -120,7 +114,17 @@ teaching:
     year_end: ''
     summary: |
       Teaching Assistant with [Prof. Andreas Krause](https://las.inf.ethz.ch/krausea).
+  - course: Robotics, Vision, and Controls Talks
+    course_url: 'https://robotics-talks.com/archive/2025-spring'
+    institution: ETH Zurich
+    institution_url: 'https://ethz.ch/en.html'
+    institution_logo: eth
+    year_start: 2025
+    year_end: 2025
+    summary: |
+      Main organizer with [Prof. Robert Katzschmann](https://srl.ethz.ch/the-group/prof-robert-katzschmann.html).
   - course: Linear & Combinatorial Optimization
+    course_url: 'https://vvzapi.ch/unit/193687'
     institution: ETH Zurich
     institution_url: 'https://ethz.ch/en.html'
     institution_logo: eth
