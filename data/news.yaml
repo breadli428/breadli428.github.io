@@ -1,6 +1,16 @@
 # News items shown on the homepage (newest first).
 # `highlight: true` marks milestones (papers, awards, new roles).
 # `body` is HTML.
+- date: '2026-11-05'
+  title: Our work was accepted to Nature Communications.
+  highlight: true
+  body: >-
+    Our work <a href="/publication/arxiv2025-1" target="_blank" rel="noopener"><em>Learning Soft Robotic Dynamics with Active Exploration</em></a> was accepted by <a href="https://www.nature.com/ncomms/" target="_blank" rel="noopener">Nature Communications</a>. In this work, we introduce SoftAE, an uncertainty-aware active exploration framework that autonomously learns task-agnostic and generalizable dynamics models of soft robotic systems.
+- date: '2026-11-01'
+  title: Our work was accepted to IJRR.
+  highlight: true
+  body: >-
+    Our work <a href="/publication/ijrr2026" target="_blank" rel="noopener"><em>Multi-Domain Motion Embedding: Expressive Real-Time Mimicry for Legged Robots</em></a> was accepted by <a href="https://journals.sagepub.com/home/ijr" target="_blank" rel="noopener">The International Journal of Robotics Research (IJRR)</a>. In this work, we present Multi-Domain Motion Embedding (MDME), a motion representation that unifies structured periodic and unstructured aperiodic features of motion, enabling real-time, retargeting-free imitation of unseen motions on both humanoid and quadruped robots.
 - date: '2026-09-30'
   title: I concluded my internship as a Student Researcher at Google DeepMind.
   highlight: true
@@ -153,10 +163,6 @@
   title: Our work made it into the Video Friday collection at IEEE Spectrum again.
   body: >-
     Our work <a href="/publication/corl2022" target="_blank" rel="noopener"><em>Learning Agile Skills via Adversarial Imitation of Rough Partial Demonstrations</em></a> was covered by <a href="https://spectrum.ieee.org/video-friday-little-robot-big-stairs" target="_blank" rel="noopener">Video Friday collection</a> at <a href="https://spectrum.ieee.org/" target="_blank" rel="noopener">IEEE Spectrum</a>. Video Friday is a weekly selection of state-of-the-art robotics videos, collected by scholars at <a href="https://spectrum.ieee.org/topic/robotics/" target="_blank" rel="noopener">IEEE Spectrum Robotics</a>. This time, our <a href="https://www.youtube.com/watch?v=WZf67Qik6Fc" target="_blank" rel="noopener"><em>overview video</em></a> was selected and well acknowledged.
-- date: '2022-09-15'
-  title: Our work was submitted to IEEE International Conference on Robotics and Automation (ICRA) 2023.
-  body: >-
-    During the second three months of my internship, I accomplished the work <a href="/publication/icra2023" target="_blank" rel="noopener"><em>Versatile Skill Control via Self-supervised Adversarial Imitation of Unlabeled Mixed Motions</em></a> under the guidance of <a href="https://sblaes.com/" target="_blank" rel="noopener">Sebastian Blaes</a>, <a href="https://pavelkolev.github.io/" target="_blank" rel="noopener">Pavel Kolev</a>, <a href="https://jimimvp.github.io/" target="_blank" rel="noopener">Marin Vlastelica</a>, <a href="https://www.linkedin.com/in/jonas-frey-3a3702175/" target="_blank" rel="noopener">Jonas Frey</a> and <a href="https://uni-tuebingen.de/fakultaeten/mathematisch-naturwissenschaftliche-fakultaet/fachbereiche/informatik/lehrstuehle/distributed-intelligence/team/prof-dr-georg-martius/" target="_blank" rel="noopener">Prof. Georg Martius</a>. In this work, <a href="https://open-dynamic-robot-initiative.github.io/" target="_blank" rel="noopener">Solo</a> obtained diverse skills by imitating unlabeled, mixed reference motions.
 - date: '2022-09-10'
   title: Our work was accepted to CoRL 2022 for an oral presentation with a Best Paper Award nomination.
   highlight: true
@@ -178,10 +184,6 @@
   title: Our work was presented to scholars from the International Max Planck Research School for Intelligent Systems.
   body: >-
     Our work <a href="/publication/corl2022" target="_blank" rel="noopener"><em>Learning Agile Skills via Adversarial Imitation of Rough Partial Demonstrations</em></a> was presented to the evaluation committee and Ph.D. scholars from the <a href="https://imprs.is.mpg.de/" target="_blank" rel="noopener">International Max Planck Research School for Intelligent Systems (IMPRS)</a> during the on-site evaluation.
-- date: '2022-06-15'
-  title: Our work was submitted to Conference on Robot Learning (CoRL) 2022.
-  body: >-
-    During the first three months of my internship, I accomplished the work <a href="/publication/corl2022" target="_blank" rel="noopener"><em>Learning Agile Skills via Adversarial Imitation of Rough Partial Demonstrations</em></a> under the guidance of <a href="https://jimimvp.github.io/" target="_blank" rel="noopener">Marin Vlastelica</a>, <a href="https://sblaes.com/" target="_blank" rel="noopener">Sebastian Blaes</a>, <a href="https://www.linkedin.com/in/jonas-frey-3a3702175/" target="_blank" rel="noopener">Jonas Frey</a>, <a href="https://is.mpg.de/person/fgrimmin" target="_blank" rel="noopener">Felix Grimminger</a> and <a href="https://uni-tuebingen.de/fakultaeten/mathematisch-naturwissenschaftliche-fakultaet/fachbereiche/informatik/lehrstuehle/distributed-intelligence/team/prof-dr-georg-martius/" target="_blank" rel="noopener">Prof. Georg Martius</a>. In this work, <a href="https://open-dynamic-robot-initiative.github.io/" target="_blank" rel="noopener">Solo</a> developed highly dynamic skills by imitating rough, partial, human-demonstrated reference motions.
 - date: '2022-04-01'
   title: I started my internship at Autonomous Learning Group at Max Planck Institute for Intelligent Systems.
   body: >-
