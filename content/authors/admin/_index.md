@@ -167,10 +167,12 @@ workshops:
 # Invited workshop talks shown in the Service section. `title` and `url` are optional.
 talks:
   - title: Modeling Uncertainty in Robotic World Models
+    url: 'https://uncertainwm2026.github.io/'
     venue: CoRL 2026
     venue_full: Conference on Robot Learning
     location: Austin, United States
-  - venue: IWIALS 2026
+  - url: 'https://www.ias.informatik.tu-darmstadt.de/Workshop/IWIALS'
+    venue: IWIALS 2026
     venue_full: International Workshop of Intelligent Autonomous Learning Systems
     location: Kleinwalsertal, Austria
 reviewing:
