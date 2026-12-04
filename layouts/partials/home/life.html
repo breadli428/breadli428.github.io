@@ -1,0 +1,35 @@
+{{- /* One clickable cell per hobby; the open cell expands. Content lives in data/life.yaml, photos in assets/media/life/. */ -}}
+{{- $life := site.Data.life -}}
+{{- with $life }}
+<section class="section dark on-dark life" id="life">
+  <div class="wrap-wide">
+    <div class="section-head" data-reveal>
+      <h2 class="headline-section">Life.</h2>
+      {{ with .lead }}<p class="lead">{{ . }}</p>{{ end }}
+    </div>
+    <div class="life-cells" data-life data-reveal="fade">
+      {{- range $i, $c := .cells }}
+      {{- $img := resources.GetMatch (printf "media/life/%s.*" $c.photo) }}
+      {{- $open := eq $i 0 }}
+      <article class="life-cell{{ if $open }} is-open{{ end }}">
+        {{- with $img }}
+        {{ partial "img.html" (dict "res" . "widths" (slice 700 1200 1800) "sizes" "(max-width: 700px) 100vw, 60vw" "alt" ($c.title | default $c.name) "style" (printf "object-position:%s" ($c.focus | default "50% 50%"))) }}
+        {{- end }}
+        <button class="life-cell-btn" type="button" aria-expanded="{{ $open }}" aria-label="{{ $c.name }}{{ with $c.title }}: {{ . }}{{ end }}"></button>
+        <div class="life-cell-body">
+          <h3>{{ $c.name }}</h3>
+          {{ with $c.title }}<p>{{ . }}</p>{{ end }}
+        </div>
+        {{- with $c.credit }}
+        {{- if $c.source }}
+        <a class="life-cell-credit" href="{{ $c.source }}" target="_blank" rel="noopener">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</a>
+        {{- else }}
+        <span class="life-cell-credit">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</span>
+        {{- end }}
+        {{- end }}
+      </article>
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{- end }}

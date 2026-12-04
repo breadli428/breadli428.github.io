@@ -31,6 +31,9 @@ main:
   - name: Platforms
     url: /#platforms
     weight: 60
+  - name: Life
+    url: /#life
+    weight: 65
   - name: Resumé
     url: /uploads/resume.pdf
     weight: 70

@@ -1,0 +1,39 @@
+# "Life" section on the homepage: one clickable cell per hobby, in this order.
+#
+# Each cell shows a photo from assets/media/life/<photo>.<any image extension>.
+# Clicking a cell expands it; `title` (optional) is the line revealed under the
+# hobby name.
+# `focus` is the CSS object-position that keeps the subject in view when the
+# cell is collapsed to a narrow strip (x% y%).
+# `credit` (optional) is the small "Photo: ..." line in the corner of the open
+# cell; `license` is appended to it and `source` makes it a link.
+
+lead: "What I do away from the robots."
+
+cells:
+  - id: cooking
+    name: Cooking
+    title: "Dim sum"
+    photo: cooking
+    focus: "42% 45%"
+    credit: "Xiaolongbao"
+  - id: table-tennis
+    name: Table Tennis
+    title: "Training"
+    photo: table-tennis
+    focus: "42% 70%"
+    credit: "Butterfly"
+  - id: traveling
+    name: Traveling
+    title: "New Zealand"
+    photo: travelling
+    focus: "40% 60%"
+    credit: "Queenstown"
+  - id: soccer
+    name: Soccer
+    title: "Real Madrid"
+    photo: soccer
+    focus: "38% 60%"
+    credit: "Santiago Bernabéu"
+    # Photo by Little Savage, CC BY-SA 3.0:
+    # https://commons.wikimedia.org/wiki/File:Santiago_Bernab%C3%A9u_Stadium,_Real_Madrid_-_Borussia_Dortmund,_2013_-_08.jpg

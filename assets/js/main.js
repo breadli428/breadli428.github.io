@@ -235,6 +235,19 @@
     render();
   }
 
+  /* ---------- Life: click a hobby cell to expand it ---------- */
+  const life = document.querySelector('[data-life]');
+  if (life) {
+    const cells = [...life.querySelectorAll('.life-cell')];
+    cells.forEach((cell) => cell.querySelector('.life-cell-btn').addEventListener('click', () => {
+      cells.forEach((c) => {
+        const open = c === cell;
+        c.classList.toggle('is-open', open);
+        c.querySelector('.life-cell-btn').setAttribute('aria-expanded', String(open));
+      });
+    }));
+  }
+
   /* ---------- Modals ---------- */
   const openModal = (dlg) => {
     if (!dlg) return;
