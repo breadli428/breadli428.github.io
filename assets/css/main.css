@@ -1015,15 +1015,17 @@ main { display: block; }
   transition: max-height 0.6s var(--ease-out), opacity 0.4s var(--ease-out), margin 0.6s var(--ease-out);
 }
 .life-cell.is-open p { max-height: 2em; opacity: 1; margin-top: 6px; transition-delay: 0.15s; }
-.life-cell-credit {
+/* Corner of the open cell: an optional link, with the photo credit under it. */
+.life-cell-corner {
   position: absolute; right: 18px; bottom: 16px; z-index: 3;
-  font-size: 11px; line-height: 1.3; color: rgba(255, 255, 255, 0.6); white-space: nowrap;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; white-space: nowrap;
   opacity: 0; visibility: hidden;
-  transition: opacity 0.3s var(--ease-out), visibility 0s linear 0.3s, color 0.2s var(--ease);
+  transition: opacity 0.3s var(--ease-out), visibility 0s linear 0.3s;
 }
-.life-cell.is-open .life-cell-credit { opacity: 1; visibility: visible; transition-delay: 0.35s, 0s, 0s; }
-.life-cell-credit:hover { color: #fff; }
-.life-cell-link { font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.92); }
+.life-cell.is-open .life-cell-corner { opacity: 1; visibility: visible; transition-delay: 0.35s, 0s; }
+.life-cell-credit { font-size: 11px; line-height: 1.3; color: rgba(255, 255, 255, 0.6); transition: color 0.2s var(--ease); }
+a.life-cell-credit:hover { color: #fff; }
+.life-cell-link { font-size: 14px; line-height: 1.3; font-weight: 500; color: rgba(255, 255, 255, 0.92); }
 .life-cell-link::after { content: " \203A"; }
 
 /* Narrow screens: the cells stack and the open one grows taller. */
@@ -1032,7 +1034,7 @@ main { display: block; }
   .life-cell { flex: none; height: 92px; transition: height 0.6s var(--ease-out); }
   .life-cell.is-open { height: min(78vw, 360px); }
   .life-cell-body { padding: 18px 20px; }
-  .life-cell-credit { right: 14px; bottom: auto; top: 12px; }
+  .life-cell-corner { right: 14px; bottom: auto; top: 12px; }
 }
 
 /* ==========================================================================

@@ -20,16 +20,22 @@
           <h3>{{ $c.name }}</h3>
           {{ with $c.title }}<p>{{ . }}</p>{{ end }}
         </div>
-        {{- /* The corner of the open cell holds either a link (`link` + `source`) or the photo credit. */ -}}
-        {{- if and $c.link $c.source }}
-        <a class="life-cell-credit life-cell-link" href="{{ $c.source }}" target="_blank" rel="noopener">{{ $c.link }}</a>
-        {{- else }}{{ with $c.credit }}
-        {{- if $c.source }}
-        <a class="life-cell-credit" href="{{ $c.source }}" target="_blank" rel="noopener">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</a>
-        {{- else }}
-        <span class="life-cell-credit">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</span>
+        {{- /* The corner of the open cell: an optional link (`link` + `link_url`), then the photo credit. */ -}}
+        {{- $link := and $c.link $c.link_url }}
+        {{- if or $link $c.credit }}
+        <div class="life-cell-corner">
+          {{- if $link }}
+          <a class="life-cell-link" href="{{ $c.link_url }}" target="_blank" rel="noopener">{{ $c.link }}</a>
+          {{- end }}
+          {{- with $c.credit }}
+          {{- if $c.source }}
+          <a class="life-cell-credit" href="{{ $c.source }}" target="_blank" rel="noopener">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</a>
+          {{- else }}
+          <span class="life-cell-credit">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</span>
+          {{- end }}
+          {{- end }}
+        </div>
         {{- end }}
-        {{- end }}{{ end }}
       </article>
       {{- end }}
     </div>
