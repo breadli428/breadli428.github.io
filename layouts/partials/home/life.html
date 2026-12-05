@@ -20,13 +20,16 @@
           <h3>{{ $c.name }}</h3>
           {{ with $c.title }}<p>{{ . }}</p>{{ end }}
         </div>
-        {{- with $c.credit }}
+        {{- /* The corner of the open cell holds either a link (`link` + `source`) or the photo credit. */ -}}
+        {{- if and $c.link $c.source }}
+        <a class="life-cell-credit life-cell-link" href="{{ $c.source }}" target="_blank" rel="noopener">{{ $c.link }}</a>
+        {{- else }}{{ with $c.credit }}
         {{- if $c.source }}
         <a class="life-cell-credit" href="{{ $c.source }}" target="_blank" rel="noopener">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</a>
         {{- else }}
         <span class="life-cell-credit">Photo: {{ . }}{{ with $c.license }} · {{ . }}{{ end }}</span>
         {{- end }}
-        {{- end }}
+        {{- end }}{{ end }}
       </article>
       {{- end }}
     </div>

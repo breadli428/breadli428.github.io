@@ -1023,6 +1023,8 @@ main { display: block; }
 }
 .life-cell.is-open .life-cell-credit { opacity: 1; visibility: visible; transition-delay: 0.35s, 0s, 0s; }
 .life-cell-credit:hover { color: #fff; }
+.life-cell-link { font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.92); }
+.life-cell-link::after { content: " \203A"; }
 
 /* Narrow screens: the cells stack and the open one grows taller. */
 @media (max-width: 700px) {

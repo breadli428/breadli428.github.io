@@ -7,6 +7,7 @@
 # cell is collapsed to a narrow strip (x% y%).
 # `credit` (optional) is the small "Photo: ..." line in the corner of the open
 # cell; `license` is appended to it and `source` makes it a link.
+# `link` (with `source`) puts a link with that text in the corner instead.
 
 lead: "What I do away from the robots."
 
@@ -19,10 +20,11 @@ cells:
     credit: "Xiaolongbao"
   - id: table-tennis
     name: Table Tennis
-    title: "Training"
+    title: "Butterfly"
     photo: table-tennis
     focus: "42% 70%"
-    credit: "Butterfly"
+    link: "Play with me"            # opens the table tennis game in static/games/table-tennis/
+    source: "/games/table-tennis/"
   - id: traveling
     name: Traveling
     title: "New Zealand"
