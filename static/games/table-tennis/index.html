@@ -73,6 +73,7 @@
   /* Court units: x across the table (-1..1), y along it (0 = your end, 1 = far end), z = height. */
   const WIN = 11, G = 5, REACH = 0.27, LIMIT = 1.35, DEPTH = 0.9, HOLD = 0.34;        // HOLD: height of the blade's centre
   const NET = 0.2;                                       // net height: 15.25 cm on a table 152.5 cm wide
+  const RAD = 0.034, RAD_Y = RAD * 0.28;                 // the ball's radius across the table, and the same length along it
   const NEAR = -0.18, FAR = 0.34;                        // how far back and forward your racket can go
   // tx/ty: where the pointer wants the racket; svx/svy: its on-screen velocity in pixels per second.
   // push: 0..1, how far the racket has turned open for a push (it follows `pushing`, the held button).
@@ -312,9 +313,13 @@
     ball.vx += ball.ax * dt;
     ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.z += ball.vz * dt;
 
-    // Landing: bounce on the table, or the ball is out.
+    // Landing: bounce on the table, or the ball is out. The ball is judged where it actually came down, not where
+    // this step has carried it since (a fast ball covers several centimetres in one step), and a ball that
+    // clips the edge of the table with its side is in, as an edge ball is.
     if (ball.z <= 0 && ball.vz < 0) {
-      const onTable = Math.abs(ball.x) <= 1 && ball.y >= 0 && ball.y <= 1;
+      const past = clamp(ball.z / (ball.vz * dt), 0, 1) * dt;       // how long ago in this step it reached the table
+      const lx = ball.x - ball.vx * past, ly = ball.y - ball.vy * past;
+      const onTable = Math.abs(lx) <= 1 + RAD && ly >= -RAD_Y && ly <= 1 + RAD_Y;
       if (onTable) {
         if (ball.vz < -0.3) ping();
         const top = Math.max(ball.top, 0), back = Math.max(-ball.top, 0);
@@ -460,7 +465,7 @@
   }
 
   function drawBall() {
-    const s = halfW * scale(ball.y), r = Math.max(2, 0.034 * s);
+    const s = halfW * scale(ball.y), r = Math.max(2, RAD * s);
     if (Math.abs(ball.x) <= 1 && ball.y >= 0 && ball.y <= 1 && ball.z >= 0) {       // shadow on the table
       ctx.beginPath(); ctx.ellipse(sx(ball.x, ball.y), sy(ball.y), r * 1.1, r * 0.45, 0, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0,0,0,' + clamp(0.4 - ball.z * 0.5, 0.12, 0.4) + ')'; ctx.fill();
@@ -483,7 +488,7 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     const visible = ball.shown && ball.z > -0.6 && ball.y > -0.6 && ball.y < 1.6;
-    const sunk = ball.y > 1 && ball.z < 0;                          // dropped off the far end: hidden by the table
+    const sunk = ball.y > 0 && ball.z < 0;                          // dropped off a side or the far end: hidden by the table
     if (visible && sunk) drawBall();
     drawTable();
     if (visible && !sunk && ball.y > cpu.y) drawBall();             // past the far racket
