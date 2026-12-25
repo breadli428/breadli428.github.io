@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Soccer | Chenhao Li</title>
+<!-- Same typeface as the main site: the system font on Apple devices, Inter everywhere else. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #000; color: #f5f5f7; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px; line-height: 1.47059; letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; text-rendering: optimizeLegibility;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  /* A line of background text under the pitch (the canvas is transparent around it). */
+  .story { position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); margin: 0; padding: 0 22px; text-align: center; font-size: 14px; line-height: 1.3; letter-spacing: -0.01em; color: #86868b; pointer-events: none; }
+  .back { position: fixed; top: 11px; left: 22px; z-index: 3; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: #fff; text-decoration: none; }
+  .head { position: fixed; top: 44px; left: 0; right: 0; z-index: 1; pointer-events: none; }
+  .score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
+  .score span { width: 4.4em; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; }
+  .score span:first-child { text-align: right; }
+  .score b { min-width: 1.3em; text-align: center; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; font-weight: 700; letter-spacing: -0.009em; font-variant-numeric: tabular-nums; }
+  .score i { font-style: normal; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; color: #424245; }
+  .turn { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; min-height: 1.3em; }
+  .panel { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .panel[hidden] { display: none; }
+  .card { max-width: 680px; text-align: center; }
+  h1 { margin: 0 0 14px; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.0625; font-weight: 700; letter-spacing: -0.009em; text-wrap: balance; }
+  p { margin: 0 0 28px; font-size: 17px; line-height: 1.47059; color: #a1a1a6; text-wrap: balance; }
+  button { font: inherit; font-size: 17px; line-height: 1.17648; font-weight: 400; color: #fff; background: #0071e3; border: 0; border-radius: 980px; min-height: 44px; padding: 11px 22px; cursor: pointer; }
+  button:hover { background: #0077ed; }
+  button.quiet { color: #2997ff; background: none; box-shadow: inset 0 0 0 1px #2997ff; }
+  button.quiet:hover { color: #fff; background: #2997ff; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-match heading */
+  /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
+  #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p class="story">Chenhao proudly holds a membership for Real Madrid for many years.</p>
+<canvas id="game"></canvas>
+<a class="back" href="/#life">&#8249; Chenhao Li</a>
+<div class="head">
+  <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">0</b><span>Chenhao</span></div>
+  <p class="turn" id="turn"></p>
+</div>
+<div class="panel" id="panel">
+  <div class="card">
+    <h1 id="title">Soccer.</h1>
+    <p id="text">First to 3 goals. You take turns: pull back from one of your white pucks with your mouse or finger, aim along the arrow, and let go to shoot.</p>
+    <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
+    <div class="actions">
+      <button id="play" type="button" autofocus>Play</button>
+      <button id="share" class="quiet" type="button" hidden>Share</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const el = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const demo = new URLSearchParams(location.search).has('demo');   // both sides played by the computer
+
+  /* Pitch units: u along the pitch (-A at your goal line, +A at Chenhao's), v across it (-B..B). */
+  const WIN = 3, A = 1.5, B = 1;
+  const MOUTH = 0.3, DEEP = 0.16, POST = 0.014;          // half the goal's width, its depth, and the radius of a post
+  const PUCK = 0.085, BALL = 0.05;                       // radii
+  const VMAX = 4.2, PULL = 0.6;                          // fastest shot, and the pull that gives it
+  const AIM = -1;                                        // -1: the puck flies away from the pull, like a slingshot; 1: along it
+  const BOUNCE = 0.92, WALL = 0.7, STEP = 1 / 120;       // restitution between discs and off the boards; physics time step
+  // Kick-off places, your side: a keeper, two defenders who close the straight lines from the centre spot to the goal, two forwards.
+  const SPOTS = [[-1.28, 0], [-0.92, -0.26], [-0.92, 0.26], [-0.42, -0.42], [-0.42, 0.42]];
+
+  // Every disc: position, velocity, radius, mass, drag (k: proportional to speed, c: constant), team (0 you, 1 Chenhao, -1 ball).
+  const ball = { u: 0, v: 0, vu: 0, vv: 0, r: BALL, m: 0.45, k: 1.1, c: 0.25, team: -1, turn: 0 };
+  const pucks = [0, 1].flatMap((team) => SPOTS.map(() => ({ u: 0, v: 0, vu: 0, vv: 0, r: PUCK, m: 1, k: 1.8, c: 0.4, team })));
+  const bodies = [ball, ...pucks];
+  const score = [0, 0];
+  // phase: 'aim' (the side on turn picks a shot), 'roll' (discs moving), 'goal' (a short pause after a goal).
+  let turn = 0, phase = 'aim', wait = 0, think = 0, cpuShot = null, drag = null, flash = 0, clock = 0;
+  let running = false, audio = null, lastThud = 0;
+  let W = 0, H = 0, cx = 0, cy = 0, k = 1, tall = false;
+
+  /* ---------- Layout: the pitch lies across a wide screen and stands up on a tall one (you play from the left / the bottom) ---------- */
+  const X = (u, v) => tall ? cx + v * k : cx + u * k;
+  const Y = (u, v) => tall ? cy - u * k : cy + v * k;
+  const toPitch = (x, y) => tall ? [(cy - y) / k, (x - cx) / k] : [(x - cx) / k, (y - cy) / k];
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = el('turn').getBoundingClientRect().bottom + 14, bottom = W < 520 ? 74 : 58, side = 16;
+    const w = W - 2 * side, h = Math.max(H - top - bottom, 120);
+    const wide = Math.min(w / (2 * (A + DEEP)), h / (2 * B)), high = Math.min(w / (2 * B), h / (2 * (A + DEEP)));
+    tall = high > wide; k = Math.max(wide, high);
+    cx = W / 2; cy = top + h / 2;
+  }
+
+  /* ---------- Sound: short synthesised clicks, no audio files ---------- */
+  function sound(freq, dur, vol, type = 'triangle') {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  // A knock: puck on ball is a low thump, puck on puck a click, the boards a dull tap. Louder for a harder knock.
+  function thud(a, b, impact) {
+    if (impact < 0.25 || clock - lastThud < 0.03) return;
+    lastThud = clock;
+    const vol = clamp(impact / 4, 0.05, 0.32);
+    if (!b) sound(230, 0.06, vol * 0.6);
+    else if (a.team < 0 || b.team < 0) sound(330, 0.09, vol, 'sine');
+    else sound(760, 0.05, vol * 0.8);
+  }
+
+  /* ---------- Physics ---------- */
+  // Move a list of discs (the ball first) on by dt. Returns the side that has just scored (0 or 1), or -1.
+  // It touches nothing but the list, so the computer can try shots out on a copy.
+  function advance(list, dt, hit) {
+    for (const o of list) {
+      const speed = Math.hypot(o.vu, o.vv);
+      if (!speed) continue;
+      const slower = Math.max(speed - (o.k * speed + o.c) * dt, 0) / speed;
+      o.vu *= slower; o.vv *= slower;
+      o.u += o.vu * dt; o.v += o.vv * dt;
+    }
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j], du = b.u - a.u, dv = b.v - a.v, reach = a.r + b.r;
+        if (Math.abs(du) >= reach || Math.abs(dv) >= reach) continue;
+        const d = Math.hypot(du, dv);
+        if (d >= reach || !d) continue;
+        const nu = du / d, nv = dv / d, wa = 1 / a.m, wb = 1 / b.m, over = (reach - d) / (wa + wb);
+        a.u -= nu * over * wa; a.v -= nv * over * wa; b.u += nu * over * wb; b.v += nv * over * wb;
+        const closing = (b.vu - a.vu) * nu + (b.vv - a.vv) * nv;
+        if (closing >= 0) continue;
+        const push = -(1 + BOUNCE) * closing / (wa + wb);
+        a.vu -= nu * push * wa; a.vv -= nv * push * wa; b.vu += nu * push * wb; b.vv += nv * push * wb;
+        if (hit) hit(a, b, -closing);
+      }
+    }
+    for (const o of list) boards(o, hit);
+    const b = list[0];                                              // a goal once the whole ball is over the line
+    return b.u > A + b.r ? 0 : b.u < -A - b.r ? 1 : -1;
+  }
+
+  // The boards around the pitch, the two goal boxes behind the goal lines, and the four posts.
+  function boards(o, hit) {
+    const end = Math.sign(o.u) || 1, along = Math.abs(o.u), across = Math.sign(o.v) || 1;
+    const turnBack = (axis, sign) => {                              // bounce off a board whose inside faces -sign
+      const key = axis ? 'vv' : 'vu';
+      if (o[key] * sign > 0) { if (hit) hit(o, null, Math.abs(o[key])); o[key] *= -WALL; }
+    };
+    if (along > A) {                                                // inside a goal: its two sides and its back
+      if (Math.abs(o.v) > MOUTH - o.r) { o.v = across * (MOUTH - o.r); turnBack(1, across); }
+      if (along > A + DEEP - o.r) { o.u = end * (A + DEEP - o.r); turnBack(0, end); }
+    } else {
+      if (Math.abs(o.v) > B - o.r) { o.v = across * (B - o.r); turnBack(1, across); }
+      if (along > A - o.r && Math.abs(o.v) >= MOUTH) { o.u = end * (A - o.r); turnBack(0, end); }
+    }
+    if (along > A - o.r - POST) {
+      for (const s of [-1, 1]) {
+        const du = o.u - end * A, dv = o.v - s * MOUTH, d = Math.hypot(du, dv), reach = o.r + POST;
+        if (d >= reach || !d) continue;
+        const nu = du / d, nv = dv / d, closing = o.vu * nu + o.vv * nv;
+        o.u += nu * (reach - d); o.v += nv * (reach - d);
+        if (closing < 0) { o.vu -= (1 + WALL) * closing * nu; o.vv -= (1 + WALL) * closing * nv; if (hit) hit(o, null, -closing); }
+      }
+    }
+  }
+
+  /* ---------- Rules ---------- */
+  function place() {
+    pucks.forEach((p, i) => {
+      const [u, v] = SPOTS[i % SPOTS.length], side = p.team ? -1 : 1;
+      p.u = u * side; p.v = v; p.vu = p.vv = 0;
+    });
+    ball.u = ball.v = ball.vu = ball.vv = 0;
+  }
+
+  function ready() {
+    phase = 'aim'; think = 0.5; cpuShot = null; drag = null;
+    el('turn').textContent = demo ? '' : turn === 0 ? 'Your turn' : 'Chenhao\u2019s turn';
+  }
+
+  function shoot(p, vu, vv) {
+    p.vu = vu; p.vv = vv; phase = 'roll'; drag = null;
+    sound(420, 0.06, 0.16);
+  }
+
+  function scored(side) {
+    score[side]++;
+    el('you').textContent = score[0]; el('cpu').textContent = score[1];
+    el('turn').textContent = side === 0 ? 'Goal!' : 'Chenhao scores.';
+    sound(side === 0 ? 880 : 200, 0.28, 0.14, 'sine');
+    phase = 'goal'; wait = 1.5; flash = 1; turn = 1 - side;         // the side that conceded kicks off
+  }
+
+  function start() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
+    if (audio && audio.state === 'suspended') audio.resume();
+    score[0] = score[1] = 0;
+    el('you').textContent = el('cpu').textContent = 0;
+    place(); turn = 0; flash = 0; running = true; ready();
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+  }
+
+  function finish() {
+    running = false;
+    const won = score[0] > score[1];
+    el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
+    el('title').className = 'result';
+    el('text').textContent = score[0] + ' : ' + score[1];
+    el('turn').textContent = '';
+    el('play').textContent = 'Play again';
+    el('panel').hidden = false;
+    if (won) makeCard();
+    if (demo) setTimeout(start, 1500); else el('play').focus();
+  }
+
+  /* ---------- A picture of the win, to share ---------- */
+  // Drawn in the browser after a win: the score and a few words on the left, the pitch at the final whistle on the right.
+  // Nothing is uploaded; Share hands the file to the device's share sheet, or saves it where there is none.
+  let card = null;
+  function makeCard() {
+    // Wait for the site's typeface in the weights the card uses, so it is never drawn in a fallback font.
+    const ready = document.fonts ? Promise.all([400, 600, 700].map((wt) => document.fonts.load(wt + ' 20px Inter'))) : Promise.resolve();
+    ready.catch(() => {}).then(drawCard);
+  }
+  function drawCard() {
+    if (running) return;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const w = c.width = 1200, h = c.height = 630, font = getComputedStyle(document.body).fontFamily;
+    const result = score[0] + ' : ' + score[1];
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    // The pitch (with its goals) cut out of the last frame and fitted into the right-hand side.
+    const dpr = canvas.width / W, pad = 10;
+    const x0 = Math.min(X(-A - DEEP, -B), X(A + DEEP, B)) - pad, x1 = Math.max(X(-A - DEEP, -B), X(A + DEEP, B)) + pad;
+    const y0 = Math.min(Y(-A - DEEP, -B), Y(A + DEEP, B)) - pad, y1 = Math.max(Y(-A - DEEP, -B), Y(A + DEEP, B)) + pad;
+    const fit = Math.min(520 / (x1 - x0), 540 / (y1 - y0)), pw = (x1 - x0) * fit, ph = (y1 - y0) * fit;
+    g.drawImage(canvas, x0 * dpr, y0 * dpr, (x1 - x0) * dpr, (y1 - y0) * dpr, 890 - pw / 2, h / 2 - ph / 2, pw, ph);
+    const text = (str, x, y, weight, size, colour) => { g.font = weight + ' ' + size + 'px ' + font; g.fillStyle = colour; g.fillText(str, x, y); };
+    text('Soccer', 72, 128, 600, 26, '#a1a1a6');
+    text('I beat Chenhao.', 72, 212, 700, 68, '#f5f5f7');
+    text(result, 68, 372, 700, 150, '#f5f5f7');
+    text('Chenhao proudly holds a membership for', 72, 462, 400, 22, '#86868b');
+    text('Real Madrid for many years.', 72, 492, 400, 22, '#86868b');
+    text(location.host || 'breadli428.github.io', 72, 566, 600, 24, '#2997ff');
+    c.toBlob((blob) => {
+      if (!blob || running) return;
+      if (card) URL.revokeObjectURL(card.url);
+      card = { url: URL.createObjectURL(blob), file: new File([blob], 'soccer.png', { type: 'image/png' }),
+               words: 'I beat Chenhao at soccer, ' + result + '.' };
+      card.sheet = !!(navigator.canShare && navigator.canShare({ files: [card.file] }));
+      el('card').src = card.url;
+      el('share').textContent = card.sheet ? 'Share' : 'Save image';
+      el('card').hidden = el('share').hidden = false;
+    }, 'image/png');
+  }
+  async function shareCard() {
+    if (!card) return;
+    if (card.sheet) {
+      try { await navigator.share({ files: [card.file], title: 'Soccer', text: card.words }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }            // any other failure: fall back to saving the file
+    }
+    const a = document.createElement('a');
+    a.href = card.url; a.download = 'soccer.png'; a.click();
+  }
+
+  /* ---------- Computer player ---------- */
+  // It tries out a few hundred shots on a copy of the pitch (each puck, at the ball so as to send it towards a few points
+  // in the goal, a little either side, at three strengths), keeps the one that turns out best, and then plays it
+  // with a small error in aim and strength, so its best ideas do not always come off.
+  function plan(side) {
+    const dir = side === 0 ? 1 : -1;                                // the way this side attacks
+    let best = null;
+    bodies.forEach((p, index) => {
+      if (p.team !== side) return;
+      for (const gv of [0, -0.17, 0.17]) {
+        const tu = dir * A - ball.u, tv = gv - ball.v, td = Math.hypot(tu, tv) || 1;
+        const hitU = ball.u - tu / td * (p.r + ball.r), hitV = ball.v - tv / td * (p.r + ball.r);   // where the puck must arrive
+        const straight = Math.atan2(hitV - p.v, hitU - p.u);
+        for (const off of [0, -0.05, 0.05, -0.14, 0.14]) {
+          for (const power of [0.5, 0.75, 1]) {
+            const sim = bodies.map((o) => ({ ...o })), angle = straight + off;
+            sim[index].vu = Math.cos(angle) * power * VMAX; sim[index].vv = Math.sin(angle) * power * VMAX;
+            let result = -1, steps = 0;
+            while (result < 0 && steps++ < 720 && sim.some((o) => o.vu || o.vv)) result = advance(sim, STEP);
+            const value = rate(sim, side, result, steps);
+            if (!best || value > best.value) best = { p, angle, power, value };
+          }
+        }
+      }
+    });
+    const angle = best.angle + (Math.random() - 0.5) * 0.14, power = clamp(best.power * (1 + (Math.random() - 0.5) * 0.2), 0.2, 1);
+    return { p: best.p, vu: Math.cos(angle) * power * VMAX, vv: Math.sin(angle) * power * VMAX, t: 0 };
+  }
+
+  // How good a position is for `side` once everything has stopped.
+  function rate(sim, side, result, steps) {
+    if (result === side) return 1000 - steps * 0.01;
+    if (result >= 0) return -1000;
+    const dir = side === 0 ? 1 : -1, b = sim[0], homeU = -dir * A;
+    const home = Math.hypot(b.u - homeU, b.v);                      // the ball's distance from our own goal
+    let threat = 0, cover = 0;
+    for (const q of sim) {
+      if (q.team < 0) continue;
+      if (q.team !== side) {                                        // an opponent behind the ball, close enough to strike it at our goal
+        if (dir * (q.u - b.u) > 0) threat = Math.max(threat, 1 / (1 + 2 * Math.hypot(q.u - b.u, q.v - b.v)));
+      } else {                                                      // one of ours standing between the ball and our goal
+        const su = homeU - b.u, sv = -b.v, t = clamp(((q.u - b.u) * su + (q.v - b.v) * sv) / (su * su + sv * sv || 1), 0, 1);
+        if (Math.hypot(q.u - b.u - su * t, q.v - b.v - sv * t) < 0.14) cover++;
+      }
+    }
+    return dir * b.u - 1.6 * threat * Math.max(0, 1 - home / 2.4) + 0.12 * Math.min(cover, 2) + (Math.random() - 0.5) * 0.08;
+  }
+
+  /* ---------- Simulation ---------- */
+  function step(dt) {
+    clock += dt;
+    flash = Math.max(flash - dt / 1.4, 0);
+    if (phase === 'aim') {
+      if (turn === 1 || demo) {
+        if (!cpuShot) { if ((think -= dt) <= 0) cpuShot = plan(turn); }
+        else if ((cpuShot.t += dt) >= 0.6) { const s = cpuShot; shoot(s.p, s.vu, s.vv); cpuShot = null; }
+      }
+      return;
+    }
+    const n = Math.ceil(dt / STEP);
+    for (let i = 0; i < n; i++) {
+      const side = advance(bodies, dt / n, thud);
+      if (side >= 0 && phase === 'roll') scored(side);
+    }
+    ball.turn += Math.hypot(ball.vu, ball.vv) * dt / ball.r * 0.5;
+    if (phase === 'roll' && !bodies.some((o) => o.vu || o.vv)) { turn = 1 - turn; ready(); }
+    else if (phase === 'goal' && (wait -= dt) <= 0) {
+      if (Math.max(score[0], score[1]) >= WIN) return finish();
+      place(); ready();
+    }
+  }
+
+  /* ---------- Drawing ---------- */
+  function box(u0, v0, u1, v1) {
+    ctx.beginPath();
+    ctx.moveTo(X(u0, v0), Y(u0, v0)); ctx.lineTo(X(u1, v0), Y(u1, v0)); ctx.lineTo(X(u1, v1), Y(u1, v1)); ctx.lineTo(X(u0, v1), Y(u0, v1));
+    ctx.closePath();
+  }
+
+  function drawPitch() {
+    const grass = ctx.createLinearGradient(0, Y(A, -B), 0, Y(-A, B));
+    grass.addColorStop(0, tall ? '#0c4a26' : '#0e5229'); grass.addColorStop(1, '#17753a');
+    box(-A, -B, A, B); ctx.fillStyle = grass; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';                      // mown stripes
+    for (let i = 0; i < 10; i += 2) { box(-A + i * A / 5, -B, -A + (i + 1) * A / 5, B); ctx.fill(); }
+    const line = Math.max(1.5, k * 0.012);
+    ctx.lineWidth = line; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineJoin = 'round';
+    box(-A, -B, A, B); ctx.stroke();
+    box(0, -B, 0, B); ctx.stroke();                                 // halfway line
+    ctx.beginPath(); ctx.arc(X(0, 0), Y(0, 0), 0.3 * k, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(X(0, 0), Y(0, 0), line * 1.4, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+    for (const s of [-1, 1]) {
+      box(s * A, -0.58, s * (A - 0.46), 0.58); ctx.stroke();        // penalty area
+      box(s * A, -MOUTH, s * (A - 0.17), MOUTH); ctx.stroke();      // goal area
+      box(s * A, -MOUTH, s * (A + DEEP), MOUTH);                    // the goal itself, behind the line
+      ctx.fillStyle = 'rgba(245,245,247,0.16)'; ctx.fill();
+      ctx.strokeStyle = '#f5f5f7'; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      for (const side of [-1, 1]) {                                 // posts
+        ctx.beginPath(); ctx.arc(X(s * A, side * MOUTH), Y(s * A, side * MOUTH), Math.max(2.5, POST * k * 1.6), 0, Math.PI * 2);
+        ctx.fillStyle = '#f5f5f7'; ctx.fill();
+      }
+    }
+  }
+
+  function drawPuck(p, lit) {
+    const x = X(p.u, p.v), y = Y(p.u, p.v), r = p.r * k;
+    ctx.beginPath(); ctx.ellipse(x + r * 0.08, y + r * 0.16, r * 1.02, r * 1.02, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+    const shine = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.15);
+    const [light, dark] = p.team === 0 ? ['#ffffff', '#c4c4c9'] : ['#4a4a4f', '#1c1c1e'];   // you in white, Chenhao in dark grey
+    shine.addColorStop(0, light); shine.addColorStop(1, dark);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = shine; ctx.fill();
+    ctx.lineWidth = Math.max(1, r * 0.07); ctx.strokeStyle = p.team === 0 ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.28)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.strokeStyle = p.team === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.2)'; ctx.stroke();
+    if (lit) {                                                      // the side on turn: a slow pulse around each of its pucks
+      ctx.beginPath(); ctx.arc(x, y, r * (1.22 + 0.06 * Math.sin(clock * 4)), 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(1.5, r * 0.09); ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
+    }
+  }
+
+  function drawBall() {
+    const x = X(ball.u, ball.v), y = Y(ball.u, ball.v), r = ball.r * k;
+    ctx.beginPath(); ctx.arc(x + r * 0.1, y + r * 0.2, r * 1.04, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = ctx.strokeStyle = 'rgba(0,0,0,0.72)'; ctx.lineWidth = Math.max(0.8, r * 0.1);
+    ctx.beginPath();                                                // one dark patch in the middle, seams out to five more at the rim
+    for (let i = 0; i < 5; i++) { const a = ball.turn + i * Math.PI * 0.4; ctx.lineTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); }
+    ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = ball.turn + i * Math.PI * 0.4;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * 1.12, y + Math.sin(a) * r * 1.12, r * 0.34, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // The shot being lined up: an arrow from the puck along the way it will go, longer for a harder shot.
+  // `pull` is where your pointer is holding the pulled-back end.
+  function drawAim(p, vu, vv, grow, pull) {
+    const power = Math.hypot(vu, vv) / VMAX;
+    if (!power) return;
+    const du = vu / (power * VMAX), dv = vv / (power * VMAX), len = (0.16 + 0.5 * power) * grow;
+    const x0 = X(p.u + du * p.r * 1.25, p.v + dv * p.r * 1.25), y0 = Y(p.u + du * p.r * 1.25, p.v + dv * p.r * 1.25);
+    const x1 = X(p.u + du * (p.r + len), p.v + dv * (p.r + len)), y1 = Y(p.u + du * (p.r + len), p.v + dv * (p.r + len));
+    const d = Math.hypot(x1 - x0, y1 - y0) || 1, ax = (x1 - x0) / d, ay = (y1 - y0) / d, head = Math.max(7, k * 0.045);
+    ctx.lineCap = 'round';
+    if (pull) {
+      ctx.beginPath(); ctx.moveTo(X(p.u, p.v), Y(p.u, p.v)); ctx.lineTo(X(pull[0], pull[1]), Y(pull[0], pull[1]));
+      ctx.lineWidth = Math.max(1.5, k * 0.01); ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ax * head * 0.8, y1 - ay * head * 0.8);
+    ctx.lineWidth = Math.max(3, k * 0.022); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - ax * head - ay * head * 0.62, y1 - ay * head + ax * head * 0.62);
+    ctx.lineTo(x1 - ax * head + ay * head * 0.62, y1 - ay * head - ax * head * 0.62);
+    ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+    ctx.lineCap = 'butt';
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawPitch();
+    const yours = running && phase === 'aim' && turn === 0 && !demo;
+    for (const p of pucks) drawPuck(p, yours && p.team === 0 && (!drag || drag.p === p));
+    drawBall();
+    if (drag) {
+      const s = aimOf(drag), p = drag.p, du = drag.u - p.u, dv = drag.v - p.v;
+      const short = Math.min(1, (PUCK * 0.6 + PULL) / (Math.hypot(du, dv) || 1));   // the pull line stops where the shot is at full strength
+      if (s) drawAim(p, s[0], s[1], 1, [p.u + du * short, p.v + dv * short]);
+    }
+    if (cpuShot) drawAim(cpuShot.p, cpuShot.vu, cpuShot.vv, clamp(cpuShot.t / 0.4, 0, 1));
+    if (flash > 0) {                                                // a goal: the pitch lights up for a moment
+      box(-A, -B, A, B); ctx.fillStyle = 'rgba(255,255,255,' + 0.16 * flash * flash + ')'; ctx.fill();
+    }
+  }
+
+  /* ---------- Input and loop ---------- */
+  // Press on one of your pucks, pull away from it and let go: the shot is as hard as the pull is long.
+  // Letting go on the puck itself calls the shot off.
+  function aimOf(d) {
+    const du = d.u - d.p.u, dv = d.v - d.p.v, len = Math.hypot(du, dv);
+    if (len < PUCK) return null;
+    const speed = clamp((len - PUCK * 0.6) / PULL, 0.08, 1) * VMAX * AIM;
+    return [du / len * speed, dv / len * speed];
+  }
+  window.addEventListener('pointerdown', (e) => {
+    if (!running || demo || phase !== 'aim' || turn !== 0 || drag) return;
+    const [u, v] = toPitch(e.clientX, e.clientY);
+    let near = null, best = Math.max(PUCK * 1.9, 30 / k);          // a generous target for a finger
+    for (const p of pucks) {
+      const d = Math.hypot(p.u - u, p.v - v);
+      if (p.team === 0 && d < best) { near = p; best = d; }
+    }
+    if (near) drag = { p: near, u, v, id: e.pointerId };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (drag && e.pointerId === drag.id) [drag.u, drag.v] = toPitch(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    [drag.u, drag.v] = toPitch(e.clientX, e.clientY);
+    const s = aimOf(drag), p = drag.p;
+    drag = null;
+    if (s && running && phase === 'aim' && turn === 0) shoot(p, s[0], s[1]);
+  });
+  window.addEventListener('pointercancel', () => { drag = null; });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') drag = null; });
+  window.addEventListener('resize', resize);
+  el('play').addEventListener('click', start);
+  el('share').addEventListener('click', shareCard);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    if (running && dt > 0) step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  place();
+  resize();
+  if (demo) start();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

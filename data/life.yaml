@@ -38,5 +38,7 @@ cells:
     photo: soccer
     focus: "38% 60%"
     credit: "Santiago Bernabéu"
+    link: "Play with me"            # opens the soccer game in static/games/soccer/
+    link_url: "/games/soccer/"
     # Photo by Little Savage, CC BY-SA 3.0:
     # https://commons.wikimedia.org/wiki/File:Santiago_Bernab%C3%A9u_Stadium,_Real_Madrid_-_Borussia_Dortmund,_2013_-_08.jpg
