@@ -9,7 +9,7 @@
 (() => {
   // The Worker's address, e.g. 'https://leaderboard.example.workers.dev'. While it is empty the leaderboard stays
   // hidden on the real site; on a local preview it runs on a stand-in that keeps scores in this browser only.
-  const API = '';
+  const API = 'https://leaderboard.breadli428.workers.dev';
   const LOCAL = !API && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const TOP = 10;
   const SEEDS = { 'table-tennis': [11, 3], 'soccer': [5, 3], 'dim-sum': [180, 0], 'air-traffic': [50, 0] };   // Chenhao's own entries, for the stand-in

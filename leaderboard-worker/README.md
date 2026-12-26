@@ -7,17 +7,19 @@ This folder is that Worker. It is not part of the Hugo site and is deployed sepa
   (`GAMES` and `SEED` at the top), not stored in the database.
 - `wrangler.toml` is only for deploying from a terminal.
 
-Until the Worker's address is filled in as `API` at the top of `static/games/leaderboard.js`, the leaderboard stays
-hidden on the real site. On a local `hugo server` preview it runs on a stand-in that keeps scores in the browser.
+Its address is set as `API` at the top of `static/games/leaderboard.js`. If that is ever emptied, the leaderboard is
+hidden on the real site, and a local `hugo server` preview runs on a stand-in that keeps scores in the browser.
 
 ## Deploy from the Cloudflare dashboard (no tools needed)
 
 The button names below follow Cloudflare's documentation at the time of writing; the dashboard may word them a
 little differently.
 
-1. **Database.** Open the **D1 SQL database** page and select **Create Database**. Name it `leaderboard`.
-2. **Worker.** Open **Workers & Pages** and create a new Worker named `leaderboard` from the "Hello World" starter.
-   Open its code editor, replace everything with the contents of `worker.js`, and deploy.
+1. **Database.** Open the **D1 SQL database** page, select **Create Database**, name it `leaderboard`, and select
+   **Create**.
+2. **Worker.** Open **Workers & Pages**, select **Create application**, then **Start with Hello World!** and
+   **Get started**. Name it `leaderboard` and select **Deploy**. Open the Worker, select the **Edit code** icon
+   (**</>**), replace everything in `worker.js` with the contents of this folder's `worker.js`, and save and deploy.
 3. **Connect them.** On the Worker, open the **Bindings** tab, select **Add binding**, choose **D1 database**, set the
    **Variable name** to `DB`, pick the `leaderboard` database, and save.
 4. **Check.** Open `https://leaderboard.<your-subdomain>.workers.dev/?game=soccer` in a browser. It should answer
