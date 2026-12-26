@@ -49,8 +49,7 @@
   button.quiet { color: #2997ff; background: none; box-shadow: inset 0 0 0 1px #2997ff; }
   button.quiet:hover { color: #fff; background: #2997ff; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-game heading */
-  /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
+  /* The image made for a score that gets on the leaderboard, shown small on the panel; Share / Save hands over the full-size file. */
   #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
   [hidden] { display: none !important; }
 </style>
@@ -67,14 +66,14 @@
   </div>
 </div>
 <div class="head">
-  <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">50</b><span>Chenhao</span></div>
+  <div class="score"><b id="you">0</b></div>
   <p class="note" id="note"></p>
 </div>
 <div class="panel" id="panel">
   <div class="card">
     <h1 id="title">Air Traffic.</h1>
-    <p id="text">Chenhao handled 50 flights before his first collision. Beat that. Drag from a plane to where it should head, or onto a runway end to land it. Drag a waiting plane onto a runway end to take off, then send it out by the edge with its letter. Scroll or pinch to zoom.</p>
-    <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
+    <p id="text">Handle as many flights as you can: the game ends when two planes collide. Drag from a plane to where it should head, or onto a runway end to land it. Drag a waiting plane onto a runway end to take off, then send it out by the edge with its letter. Scroll or pinch to zoom.</p>
+    <img id="card" alt="Your score, which made the leaderboard" width="1200" height="630" hidden>
     <div class="actions">
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
@@ -91,11 +90,10 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // a simple autopilot draws the routes
   // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
-  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'air-traffic', duel: false }) : { offer() {}, reset() {} };
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'air-traffic', duel: false }) : { offer: async () => false, reset() {} };
 
   /* Map units: the airport is at (0, 0); one unit is the shorter side of the map, so the map is mw x mh units
      with one of them equal to 1. x runs right, y runs down. */
-  const RECORD = 50;                                     // Chenhao's score: handle more flights than this before a collision to win
   const SPEED = 0.07, SIZE = 0.024;                      // cruising speed (units a second) and half a plane's length
   const WIDE = 0.036;                                    // the runways' width
   const ZONE = 0.05, GATE = 0.06;                        // how close a route must end to a runway end / a plane must come to its exit
@@ -126,7 +124,7 @@
   // gate: for a departure, the exit it must leave by (index into NAMES), else null; h: heading, show: the heading drawn.
   let planes = [], handled = 0, phase = 'play', wait = 0, next = 0, clock = 0, beep = 0;
   let drawing = null, planned = null;                    // the drag in progress ({ p, x, y, id }) and what letting go now would do
-  let running = false, audio = null, won = false, rate = 1;   // rate: game speed, 1 or 2
+  let running = false, audio = null, rate = 1;   // rate: game speed, 1 or 2
   let mouse = null, hover = null;                        // where the mouse is, and the plane under it that could be picked up
   // The view. B is the size of a map unit in pixels with the whole map in view; U is the same at the current zoom
   // (U = B * zoom); (camx, camy) is the map point shown at the centre of the view.
@@ -351,21 +349,20 @@
   function start() {
     if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
     if (audio && audio.state === 'suspended') audio.resume();
-    planes = []; handled = 0; phase = 'play'; next = 0.6; drawing = null; won = false; running = true;
+    planes = []; handled = 0; phase = 'play'; next = 0.6; drawing = null; running = true;
     el('you').textContent = 0; el('note').textContent = '';
     el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
-    running = false; won = handled > RECORD;                         // the game runs until a collision: past Chenhao's count by then is a win
-    el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
-    el('title').className = 'result';
-    el('text').textContent = handled + ' : ' + RECORD;
+    running = false;
+    el('title').textContent = handled + (handled === 1 ? ' flight.' : ' flights.');
+    el('text').textContent = 'Handled before the collision.';
     el('note').textContent = '';
     el('play').textContent = 'Play again';
     el('panel').hidden = false;
-    if (won) makeCard();
-    board.offer({ you: handled });
+    // A score that gets on the leaderboard is asked for a name, and gets a picture to share.
+    board.offer({ you: handled }).then((on) => { if (on && !running) { sound(880, 0.3, 0.14, 'sine'); makeCard(); } });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 
@@ -406,8 +403,8 @@
     el('note').textContent = close ? 'Too close!' : '';
   }
 
-  /* ---------- A picture of the win, to share ---------- */
-  // Drawn in the browser after a win: the score and a few words on the left, the map as it stood on the right.
+  /* ---------- A picture of a score that made the leaderboard, to share ---------- */
+  // Drawn in the browser: the score and a few words on the left, the map as it stood on the right.
   // Nothing is uploaded; Share hands the file to the device's share sheet, or saves it where there is none.
   let card = null;
   function makeCard() {
@@ -419,7 +416,7 @@
     if (running) return;
     const c = document.createElement('canvas'), g = c.getContext('2d');
     const w = c.width = 1200, h = c.height = 630;
-    const result = handled + ' : ' + RECORD;
+    const result = String(handled);
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     // The square of the map around the airport, with rounded corners, on the right-hand side.
     const dpr = canvas.width / W, side = 500;
@@ -429,8 +426,12 @@
     g.beginPath(); g.roundRect(900 - side / 2, h / 2 - side / 2, side, side, 28); g.lineWidth = 1; g.strokeStyle = '#2c2c2e'; g.stroke();
     const text = (str, x, y, weight, size, colour) => { g.font = weight + ' ' + size + 'px ' + font; g.fillStyle = colour; g.fillText(str, x, y); };
     text('Air Traffic', 72, 128, 600, 26, '#a1a1a6');
-    text('I beat Chenhao.', 72, 212, 700, 68, '#f5f5f7');
+    let head = 68;                                                  // the headline, set as large as fits beside the picture
+    for (g.font = '700 ' + head + 'px ' + font; g.measureText('On the leaderboard.').width > 540 && head > 40; g.font = '700 ' + head + 'px ' + font) head -= 2;
+    text('On the leaderboard.', 72, 212, 700, head, '#f5f5f7');
     text(result, 68, 372, 700, 150, '#f5f5f7');
+    g.font = '700 150px ' + font;
+    text(handled === 1 ? 'flight' : 'flights', 68 + g.measureText(result).width + 22, 372, 600, 34, '#a1a1a6');
     text('Chenhao travels to learn world models', 72, 462, 400, 22, '#86868b');
     text('in the real world.', 72, 492, 400, 22, '#86868b');
     text(location.host || 'breadli428.github.io', 72, 566, 600, 24, '#2997ff');
@@ -438,7 +439,7 @@
       if (!blob || running) return;
       if (card) URL.revokeObjectURL(card.url);
       card = { url: URL.createObjectURL(blob), file: new File([blob], 'air-traffic.png', { type: 'image/png' }),
-               words: 'I beat Chenhao at air traffic control, ' + result + '.' };
+               words: 'I made the air traffic leaderboard: ' + result + (handled === 1 ? ' flight' : ' flights') + ' before a collision.' };
       card.sheet = !!(navigator.canShare && navigator.canShare({ files: [card.file] }));
       el('card').src = card.url;
       el('share').textContent = card.sheet ? 'Share' : 'Save image';

@@ -49,8 +49,7 @@
   .hops button { flex: 0 1 180px; min-height: 60px; font-weight: 600; touch-action: none; }
   .hops button:hover { color: #2997ff; background: none; }          /* resting under the pointer, or after a tap, is not a press */
   .hops button.on, .hops button:active { color: #fff; background: #2997ff; }   /* lit for a moment at every hop, however it was asked for */
-  h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-game heading */
-  /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
+  /* The image made for a score that gets on the leaderboard, shown small on the panel; Share / Save hands over the full-size file. */
   #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
   [hidden] { display: none !important; }
 </style>
@@ -61,7 +60,7 @@
 <a class="back" href="/#life">&#8249; Chenhao Li</a>
 <button class="restart" id="restart" type="button">Restart</button>
 <div class="head">
-  <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">180</b><span>Chenhao</span></div>
+  <div class="score"><b id="you">0</b></div>
   <p class="note" id="note"></p>
 </div>
 <div class="hops" id="hops">
@@ -71,8 +70,8 @@
 <div class="panel" id="panel">
   <div class="card">
     <h1 id="title">Dim Sum.</h1>
-    <p id="text">Chenhao got a dumpling 180 steamers down the line in 30 seconds. Beat that. Hop one steamer or two with the buttons or the 1 and 2 keys. Landing where a steamer is missing costs a second.</p>
-    <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
+    <p id="text">Get a dumpling as far down the line of steamers as you can in 30 seconds. Hop one steamer or two with the buttons or the 1 and 2 keys. Landing where a steamer is missing costs a second.</p>
+    <img id="card" alt="Your score, which made the leaderboard" width="1200" height="630" hidden>
     <div class="actions">
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
@@ -89,9 +88,8 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // a steady-handed computer does the hopping
   // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
-  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'dim-sum', duel: false }) : { offer() {}, reset() {} };
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'dim-sum', duel: false }) : { offer: async () => false, reset() {} };
 
-  const RECORD = 180;                                    // Chenhao's score: get further than this to win
   const TIME = 30;                                       // seconds on the clock; it starts with the first hop
   const HOP = [0, 0.11, 0.14];                           // how long a hop of one and of two takes
   const FINE = 1;                                        // seconds taken off the clock for landing where there is no steamer
@@ -112,7 +110,7 @@
   // at: the steamer the dumpling is on; hop: the hop in the air ({ from, to, t: 0..1 }); queue: hops asked for and not yet
   // begun (so quick fingers are not lost); spill: time left sitting in the mess after a miss, at the place `mess`.
   let at = 0, hop = null, queue = [], spill = 0, mess = 0, left = TIME, started = false, cam = 0, spin = 0, clock = 0, bot = 0;
-  let running = false, audio = null, won = false, fined = -9;   // fined: when the last miss happened
+  let running = false, audio = null, fined = -9;   // fined: when the last miss happened
   let W = 0, H = 0, S = 80, cy = 0, anchor = 0, font = 'sans-serif';
 
   function resize() {
@@ -146,22 +144,21 @@
     if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
     if (audio && audio.state === 'suspended') audio.resume();
     line = []; row = 0; lay(40);
-    at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; won = false; running = true; fined = -9;
+    at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; running = true; fined = -9;
     el('you').textContent = 0; el('note').textContent = TIME.toFixed(1) + ' s';
     el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
-    running = false; won = at > RECORD;
-    el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
-    el('title').className = 'result';
-    el('text').textContent = at + ' : ' + RECORD;
+    running = false;
+    el('title').textContent = at + (at === 1 ? ' steamer.' : ' steamers.');
+    el('text').textContent = 'That is how far your dumpling got in 30 seconds.';
     el('note').textContent = '';
     el('play').textContent = 'Play again';
     el('panel').hidden = false;
-    sound(won ? 880 : 200, 0.3, 0.14, 'sine');
-    if (won) makeCard();
-    board.offer({ you: at });
+    sound(520, 0.3, 0.14, 'sine');
+    // A score that gets on the leaderboard is asked for a name, and gets a picture to share.
+    board.offer({ you: at }).then((on) => { if (on && !running) { sound(880, 0.3, 0.14, 'sine'); makeCard(); } });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 
@@ -212,8 +209,8 @@
     spin += dt * (hop ? 9 : 0);
   }
 
-  /* ---------- A picture of the win, to share ---------- */
-  // Drawn in the browser after a win: the score and a few words on the left, a steamer with the dumpling on the right.
+  /* ---------- A picture of a score that made the leaderboard, to share ---------- */
+  // Drawn in the browser: the score and a few words on the left, a steamer with the dumpling on the right.
   // Nothing is uploaded; Share hands the file to the device's share sheet, or saves it where there is none.
   let card = null;
   function makeCard() {
@@ -225,15 +222,17 @@
     if (running) return;
     const c = document.createElement('canvas'), g = c.getContext('2d');
     const w = c.width = 1200, h = c.height = 630;
-    const result = at + ' : ' + RECORD;
+    const result = String(at);
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     steamer(g, 940, h / 2, 196); dumpling(g, 940, h / 2, 126, 0.4);
     const text = (str, x, y, weight, size, colour) => { g.font = weight + ' ' + size + 'px ' + font; g.fillStyle = colour; g.fillText(str, x, y); };
     text('Dim Sum', 72, 128, 600, 26, '#a1a1a6');
-    text('I beat Chenhao.', 72, 212, 700, 68, '#f5f5f7');
-    let big = 150;                                                  // a three-figure score is set smaller, to stay clear of the steamer
-    for (g.font = '700 ' + big + 'px ' + font; g.measureText(result).width > 580 && big > 90; g.font = '700 ' + big + 'px ' + font) big -= 6;
-    text(result, 68, 372, 700, big, '#f5f5f7');
+    let head = 68;                                                  // the headline, set as large as fits beside the picture
+    for (g.font = '700 ' + head + 'px ' + font; g.measureText('On the leaderboard.').width > 540 && head > 40; g.font = '700 ' + head + 'px ' + font) head -= 2;
+    text('On the leaderboard.', 72, 212, 700, head, '#f5f5f7');
+    text(result, 68, 372, 700, 150, '#f5f5f7');
+    g.font = '700 150px ' + font;
+    text(at === 1 ? 'steamer' : 'steamers', 68 + g.measureText(result).width + 22, 372, 600, 34, '#a1a1a6');
     text('Chenhao is trying to be the best cook', 72, 462, 400, 22, '#86868b');
     text('among roboticists.', 72, 492, 400, 22, '#86868b');
     text(location.host || 'breadli428.github.io', 72, 566, 600, 24, '#2997ff');
@@ -241,7 +240,7 @@
       if (!blob || running) return;
       if (card) URL.revokeObjectURL(card.url);
       card = { url: URL.createObjectURL(blob), file: new File([blob], 'dim-sum.png', { type: 'image/png' }),
-               words: 'I beat Chenhao at dim sum, ' + result + '.' };
+               words: 'I made the dim sum leaderboard: ' + result + (at === 1 ? ' steamer' : ' steamers') + ' in 30 seconds.' };
       card.sheet = !!(navigator.canShare && navigator.canShare({ files: [card.file] }));
       el('card').src = card.url;
       el('share').textContent = card.sheet ? 'Share' : 'Save image';

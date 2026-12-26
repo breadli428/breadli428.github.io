@@ -2,7 +2,8 @@
    and asks for a name when a result is good enough to get on.
 
    A game calls   const board = Leaderboard({ game: 'soccer', duel: true });
-   then           board.offer({ you, them, won })   when a match ends (a solo game passes just { you }),
+   then           board.offer({ you, them, won })   when a match ends (a solo game passes just { you }); it resolves to
+                                                    whether the result is good enough to get on,
    and            board.reset()                     when a new one starts.
 
    The scores live in a small Cloudflare Worker (see leaderboard-worker/ in the repository). */
@@ -52,7 +53,7 @@
   const span = (text, cls) => { const s = document.createElement('span'); s.textContent = text; if (cls) s.className = cls; return s; };
 
   window.Leaderboard = function ({ game, duel, mount = document.getElementById('board') }) {
-    const off = { offer() {}, reset() {} };
+    const off = { offer: async () => false, reset() {} };
     if (!mount || (!API && !LOCAL)) return off;
 
     // What entries are sorted by (the lower, the better): Chenhao's points in a duel, the score itself in a solo game.
@@ -135,12 +136,13 @@
         pending = null; form.hidden = true;
         await refresh();
         const mine = { you, them };
-        if (!entries || !won || !entries.some((e) => order(mine) < order(e))) return;
+        if (!entries || !won || !entries.some((e) => order(mine) < order(e))) return false;
         pending = mine;
         ask.textContent = 'You made the leaderboard.'; say.textContent = ''; input.value = '';
         for (const f of fields) f.hidden = false;
         form.hidden = false;
         input.focus({ preventScroll: true });
+        return true;
       },
       reset() { pending = null; form.hidden = true; },
     };
