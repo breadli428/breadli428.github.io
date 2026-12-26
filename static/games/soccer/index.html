@@ -31,6 +31,9 @@
   .score b { min-width: 1.3em; text-align: center; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; font-weight: 700; letter-spacing: -0.009em; font-variant-numeric: tabular-nums; }
   .score i { font-style: normal; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; color: #424245; }
   .turn { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; min-height: 1.3em; }
+  /* Restart, top right: a small outlined pill. */
+  .restart { position: fixed; top: 8px; right: 22px; z-index: 1; min-height: 32px; padding: 6px 14px; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; background: none; box-shadow: inset 0 0 0 1px #424245; }
+  .restart:hover { color: #fff; background: none; }
   .panel { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .panel[hidden] { display: none; }
   .card { max-width: 680px; text-align: center; }
@@ -51,6 +54,7 @@
 <p class="story">Chenhao proudly holds a membership for Real Madrid for many years.</p>
 <canvas id="game"></canvas>
 <a class="back" href="/#life">&#8249; Chenhao Li</a>
+<button class="restart" id="restart" type="button">Restart</button>
 <div class="head">
   <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">0</b><span>Chenhao</span></div>
   <p class="turn" id="turn"></p>
@@ -82,7 +86,7 @@
   const WIN = 5, A = 1.5, B = 1;
   const MOUTH = 0.3, DEEP = 0.16, POST = 0.014;          // half the goal's width, its depth, and the radius of a post
   const PUCK = 0.085, BALL = 0.05;                       // radii
-  const VMAX = 4.2, PULL = 0.6;                          // fastest shot, and the pull that gives it
+  const VMAX = 4.7, PULL = 0.6;                          // fastest shot, and the pull that gives it
   const AIM = -1;                                        // -1: the puck flies away from the pull, like a slingshot; 1: along it
   const BOUNCE = 0.92, WALL = 0.7, STEP = 1 / 120;       // restitution between discs and off the boards; physics time step
   // Kick-off places, your side: a keeper, two defenders who close the straight lines from the centre spot to the goal, two forwards.
@@ -504,6 +508,8 @@
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') drag = null; });
   window.addEventListener('resize', resize);
   el('play').addEventListener('click', start);
+  // Restart: straight into a new game. The button gives up the focus, so that Space or Enter afterwards go to the game.
+  el('restart').addEventListener('click', (e) => { e.currentTarget.blur(); start(); });
   el('share').addEventListener('click', shareCard);
 
   let last = performance.now();

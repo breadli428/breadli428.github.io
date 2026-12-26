@@ -31,6 +31,9 @@
   .score b { min-width: 1.3em; text-align: center; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; font-weight: 700; letter-spacing: -0.009em; font-variant-numeric: tabular-nums; }
   .score i { font-style: normal; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; color: #424245; }
   .note { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+  /* Restart, top right: a small outlined pill. */
+  .restart { position: fixed; top: 8px; right: 22px; z-index: 1; min-height: 32px; padding: 6px 14px; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; background: none; box-shadow: inset 0 0 0 1px #424245; }
+  .restart:hover { color: #fff; background: none; }
   .panel { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .panel[hidden] { display: none; }
   .card { max-width: 680px; text-align: center; }
@@ -44,7 +47,8 @@
   /* The two hop buttons, above the line of background text. */
   .hops { position: fixed; left: 0; right: 0; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 52px); z-index: 1; display: flex; gap: 14px; justify-content: center; padding: 0 16px; }
   .hops button { flex: 0 1 180px; min-height: 60px; font-weight: 600; touch-action: none; }
-  .hops button:active { color: #fff; background: #2997ff; }
+  .hops button:hover { color: #2997ff; background: none; }          /* resting under the pointer, or after a tap, is not a press */
+  .hops button.on, .hops button:active { color: #fff; background: #2997ff; }   /* lit for a moment at every hop, however it was asked for */
   h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-game heading */
   /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
   #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
@@ -55,6 +59,7 @@
 <p class="story">Chenhao is trying to be the best cook among roboticists.</p>
 <canvas id="game"></canvas>
 <a class="back" href="/#life">&#8249; Chenhao Li</a>
+<button class="restart" id="restart" type="button">Restart</button>
 <div class="head">
   <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">180</b><span>Chenhao</span></div>
   <p class="note" id="note"></p>
@@ -141,7 +146,7 @@
     if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
     if (audio && audio.state === 'suspended') audio.resume();
     line = []; row = 0; lay(40);
-    at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; won = false; running = true;
+    at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; won = false; running = true; fined = -9;
     el('you').textContent = 0; el('note').textContent = TIME.toFixed(1) + ' s';
     el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
@@ -160,9 +165,18 @@
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 
+  // Light the button for a hop of n for a moment: shown for every way of asking (button, key, or a tap on the screen).
+  const hops = [...document.querySelectorAll('.hops button')];
+  function light(n) {
+    const b = hops[n - 1];
+    b.classList.add('on'); clearTimeout(b.dim); b.dim = setTimeout(() => b.classList.remove('on'), 140);
+  }
+
   // Ask for a hop of n (1 or 2). The clock starts with the first one.
   function press(n) {
-    if (!running || spill > 0) return;
+    if (!running) return;
+    light(n);
+    if (spill > 0) return;
     started = true;
     if (queue.length < 2) queue.push(n);
   }
@@ -349,6 +363,8 @@
   });
   window.addEventListener('resize', resize);
   el('play').addEventListener('click', start);
+  // Restart: straight into a new game. The button gives up the focus, so that Space or Enter afterwards go to the game.
+  el('restart').addEventListener('click', (e) => { e.currentTarget.blur(); start(); });
   el('share').addEventListener('click', shareCard);
 
   let last = performance.now();
