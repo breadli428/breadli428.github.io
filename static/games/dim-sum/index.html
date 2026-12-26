@@ -86,7 +86,7 @@
   const TIME = 30;                                       // seconds on the clock; it starts with the first hop
   const HOP = [0, 0.11, 0.14];                           // how long a hop of one and of two takes
   const FINE = 1;                                        // seconds taken off the clock for landing where there is no steamer
-  const SPILL = 0.3;                                     // and how long the dumpling then takes to be back on its steamer
+  const SPILL = 0.3;                                     // and how long the dumpling then takes to be back on a steamer
 
   // The line: line[i] is 0 where place i is empty, and otherwise counts the steamers since the last empty place (1, 2, 3...).
   // Steamers are laid in batches of 2, 3 or 4, and between one batch and the next there is usually one empty place,
@@ -178,8 +178,10 @@
         if (line[hop.to]) {                                         // landed on a steamer
           at = hop.to; el('you').textContent = at;
           sound(hop.to - hop.from === 2 ? 820 : 620, 0.05, 0.16);
-        } else {                                                    // nothing there: the dumpling bursts on the counter
+        } else {                                                    // nothing there: the dumpling bursts on the counter, and
+          // starts again from the steamer just before the gap (there always is one: no two places in a row are empty)
           spill = SPILL; mess = hop.to; queue = []; left = Math.max(left - FINE, 0); fined = clock;
+          at = mess - 1; el('you').textContent = at;
           sound(170, 0.3, 0.26, 'sawtooth');
         }
         hop = null;
@@ -300,7 +302,7 @@
     // The dumpling: on its steamer, in the air (bigger at the top of the hop), or burst where there was none.
     const d = r * 0.62;
     if (spill > 0) {
-      const t = 1 - spill / SPILL;                                  // 0 at the landing, 1 when it is back on its steamer
+      const t = 1 - spill / SPILL;                                  // 0 at the landing, 1 when it is back on the steamer before the gap
       if (t < 0.7) {
         const x = X(mess), out = Math.min(t / 0.25, 1);
         ctx.fillStyle = '#e0a43a';                                  // the soup
