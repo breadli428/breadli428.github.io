@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Dim Sum | Chenhao Li</title>
+<!-- Same typeface as the main site: the system font on Apple devices, Inter everywhere else. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #000; color: #f5f5f7; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px; line-height: 1.47059; letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; text-rendering: optimizeLegibility;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  /* A line of background text under the game (the canvas is transparent around it). */
+  .story { position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); margin: 0; padding: 0 22px; text-align: center; font-size: 14px; line-height: 1.3; letter-spacing: -0.01em; color: #86868b; pointer-events: none; }
+  .back { position: fixed; top: 11px; left: 22px; z-index: 3; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: #fff; text-decoration: none; }
+  .head { position: fixed; top: 44px; left: 0; right: 0; z-index: 1; pointer-events: none; }
+  .score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
+  .score span { width: 4.4em; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; }
+  .score span:first-child { text-align: right; }
+  .score b { min-width: 1.3em; text-align: center; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; font-weight: 700; letter-spacing: -0.009em; font-variant-numeric: tabular-nums; }
+  .score i { font-style: normal; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; color: #424245; }
+  .note { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+  .panel { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .panel[hidden] { display: none; }
+  .card { max-width: 680px; text-align: center; }
+  h1 { margin: 0 0 14px; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.0625; font-weight: 700; letter-spacing: -0.009em; text-wrap: balance; }
+  p { margin: 0 0 28px; font-size: 17px; line-height: 1.47059; color: #a1a1a6; text-wrap: balance; }
+  button { font: inherit; font-size: 17px; line-height: 1.17648; font-weight: 400; color: #fff; background: #0071e3; border: 0; border-radius: 980px; min-height: 44px; padding: 11px 22px; cursor: pointer; }
+  button:hover { background: #0077ed; }
+  button.quiet { color: #2997ff; background: none; box-shadow: inset 0 0 0 1px #2997ff; }
+  button.quiet:hover { color: #fff; background: #2997ff; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  /* The two hop buttons, above the line of background text. */
+  .hops { position: fixed; left: 0; right: 0; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 52px); z-index: 1; display: flex; gap: 14px; justify-content: center; padding: 0 16px; }
+  .hops button { flex: 0 1 180px; min-height: 60px; font-weight: 600; touch-action: none; }
+  .hops button:active { color: #fff; background: #2997ff; }
+  h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-game heading */
+  /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
+  #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p class="story">Chenhao is trying to be the best cook among roboticists.</p>
+<canvas id="game"></canvas>
+<a class="back" href="/#life">&#8249; Chenhao Li</a>
+<div class="head">
+  <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">180</b><span>Chenhao</span></div>
+  <p class="note" id="note"></p>
+</div>
+<div class="hops" id="hops">
+  <button type="button" class="quiet" data-hop="1">Hop 1</button>
+  <button type="button" class="quiet" data-hop="2">Hop 2</button>
+</div>
+<div class="panel" id="panel">
+  <div class="card">
+    <h1 id="title">Dim Sum.</h1>
+    <p id="text">Chenhao got a dumpling 180 steamers down the line in 30 seconds. Beat that. Hop one steamer or two with the buttons or the 1 and 2 keys. Landing where a steamer is missing costs a second.</p>
+    <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
+    <div class="actions">
+      <button id="play" type="button" autofocus>Play</button>
+      <button id="share" class="quiet" type="button" hidden>Share</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const el = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const demo = new URLSearchParams(location.search).has('demo');   // a steady-handed computer does the hopping
+
+  const RECORD = 180;                                    // Chenhao's score: get further than this to win
+  const TIME = 30;                                       // seconds on the clock; it starts with the first hop
+  const HOP = [0, 0.11, 0.14];                           // how long a hop of one and of two takes
+  const FINE = 1;                                        // seconds taken off the clock for landing where there is no steamer
+  const SPILL = 0.3;                                     // and how long the dumpling then takes to be back on its steamer
+
+  // The line: line[i] is 0 where place i is empty, and otherwise counts the steamers since the last empty place (1, 2, 3...).
+  // Steamers are laid in batches of 2, 3 or 4, and between one batch and the next there is usually one empty place,
+  // never two, so a hop of two always clears it. Batches with no empty place between them make one longer row.
+  // Along each unbroken row the steamers alternate: the 1st, 3rd, 5th... are light bamboo, the 2nd, 4th... dark.
+  let line = [], row = 0;                                // row: how many steamers the unbroken row being laid has so far
+  function lay(upTo) {
+    while (line.length < upTo) {
+      for (let n = 2 + Math.floor(Math.random() * 3); n > 0; n--) line.push(++row);
+      if (Math.random() < 0.7) { line.push(0); row = 0; }
+    }
+  }
+
+  // at: the steamer the dumpling is on; hop: the hop in the air ({ from, to, t: 0..1 }); queue: hops asked for and not yet
+  // begun (so quick fingers are not lost); spill: time left sitting in the mess after a miss, at the place `mess`.
+  let at = 0, hop = null, queue = [], spill = 0, mess = 0, left = TIME, started = false, cam = 0, spin = 0, clock = 0, bot = 0;
+  let running = false, audio = null, won = false, fined = -9;   // fined: when the last miss happened
+  let W = 0, H = 0, S = 80, cy = 0, anchor = 0, font = 'sans-serif';
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = el('note').getBoundingClientRect().bottom + 14, bottom = el('hops').getBoundingClientRect().top - 18;
+    const h = Math.max(bottom - top, 120);
+    S = clamp(Math.min((W - 32) / 6.4, h / 1.7), 44, 124);         // the spacing of the steamers
+    cy = top + h / 2; anchor = 16 + S * 1.5;                       // the dumpling sits a steamer and a half in from the left
+    font = getComputedStyle(document.body).fontFamily;
+  }
+  const X = (i) => anchor + (i - cam) * S;
+
+  /* ---------- Sound: short synthesised tones, no audio files ---------- */
+  function sound(freq, dur, vol, type = 'triangle') {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+
+  /* ---------- Rules ---------- */
+  function start() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
+    if (audio && audio.state === 'suspended') audio.resume();
+    line = []; row = 0; lay(40);
+    at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; won = false; running = true;
+    el('you').textContent = 0; el('note').textContent = TIME.toFixed(1) + ' s';
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+  }
+
+  function finish() {
+    running = false; won = at > RECORD;
+    el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
+    el('title').className = 'result';
+    el('text').textContent = at + ' : ' + RECORD;
+    el('note').textContent = '';
+    el('play').textContent = 'Play again';
+    el('panel').hidden = false;
+    sound(won ? 880 : 200, 0.3, 0.14, 'sine');
+    if (won) makeCard();
+    if (demo) setTimeout(start, 1500); else el('play').focus();
+  }
+
+  // Ask for a hop of n (1 or 2). The clock starts with the first one.
+  function press(n) {
+    if (!running || spill > 0) return;
+    started = true;
+    if (queue.length < 2) queue.push(n);
+  }
+
+  function step(dt) {
+    clock += dt;
+    if (started && (left -= dt) <= 0) { left = 0; return finish(); }
+    el('note').textContent = left.toFixed(1) + ' s';
+    if (demo && (bot -= dt) <= 0 && !hop && spill <= 0) { press(line[at + 2] ? 2 : 1); bot = 0.3; }
+    if (spill > 0) { if ((spill -= dt) <= 0) queue = []; }
+    else {
+      if (!hop && queue.length) {
+        const n = queue.shift();
+        hop = { from: at, to: at + n, t: 0, dur: HOP[n] };
+        lay(at + 40);
+      }
+      if (hop && (hop.t += dt / hop.dur) >= 1) {
+        if (line[hop.to]) {                                         // landed on a steamer
+          at = hop.to; el('you').textContent = at;
+          sound(hop.to - hop.from === 2 ? 820 : 620, 0.05, 0.16);
+        } else {                                                    // nothing there: the dumpling bursts on the counter
+          spill = SPILL; mess = hop.to; queue = []; left = Math.max(left - FINE, 0); fined = clock;
+          sound(170, 0.3, 0.26, 'sawtooth');
+        }
+        hop = null;
+      }
+    }
+    // The view follows the dumpling.
+    const eye = hop ? hop.from + (hop.to - hop.from) * hop.t : at;
+    cam += (eye - cam) * Math.min(1, dt * 14);
+    spin += dt * (hop ? 9 : 0);
+  }
+
+  /* ---------- A picture of the win, to share ---------- */
+  // Drawn in the browser after a win: the score and a few words on the left, a steamer with the dumpling on the right.
+  // Nothing is uploaded; Share hands the file to the device's share sheet, or saves it where there is none.
+  let card = null;
+  function makeCard() {
+    // Wait for the site's typeface in the weights the card uses, so it is never drawn in a fallback font.
+    const ready = document.fonts ? Promise.all([400, 600, 700].map((wt) => document.fonts.load(wt + ' 20px Inter'))) : Promise.resolve();
+    ready.catch(() => {}).then(drawCard);
+  }
+  function drawCard() {
+    if (running) return;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const w = c.width = 1200, h = c.height = 630;
+    const result = at + ' : ' + RECORD;
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    steamer(g, 940, h / 2, 196); dumpling(g, 940, h / 2, 126, 0.4);
+    const text = (str, x, y, weight, size, colour) => { g.font = weight + ' ' + size + 'px ' + font; g.fillStyle = colour; g.fillText(str, x, y); };
+    text('Dim Sum', 72, 128, 600, 26, '#a1a1a6');
+    text('I beat Chenhao.', 72, 212, 700, 68, '#f5f5f7');
+    let big = 150;                                                  // a three-figure score is set smaller, to stay clear of the steamer
+    for (g.font = '700 ' + big + 'px ' + font; g.measureText(result).width > 580 && big > 90; g.font = '700 ' + big + 'px ' + font) big -= 6;
+    text(result, 68, 372, 700, big, '#f5f5f7');
+    text('Chenhao is trying to be the best cook', 72, 462, 400, 22, '#86868b');
+    text('among roboticists.', 72, 492, 400, 22, '#86868b');
+    text(location.host || 'breadli428.github.io', 72, 566, 600, 24, '#2997ff');
+    c.toBlob((blob) => {
+      if (!blob || running) return;
+      if (card) URL.revokeObjectURL(card.url);
+      card = { url: URL.createObjectURL(blob), file: new File([blob], 'dim-sum.png', { type: 'image/png' }),
+               words: 'I beat Chenhao at dim sum, ' + result + '.' };
+      card.sheet = !!(navigator.canShare && navigator.canShare({ files: [card.file] }));
+      el('card').src = card.url;
+      el('share').textContent = card.sheet ? 'Share' : 'Save image';
+      el('card').hidden = el('share').hidden = false;
+    }, 'image/png');
+  }
+  async function shareCard() {
+    if (!card) return;
+    if (card.sheet) {
+      try { await navigator.share({ files: [card.file], title: 'Dim Sum', text: card.words }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }            // any other failure: fall back to saving the file
+    }
+    const a = document.createElement('a');
+    a.href = card.url; a.download = 'dim-sum.png'; a.click();
+  }
+
+  /* ---------- Drawing (both take the canvas to draw on, so the share image can use them too) ---------- */
+  // A bamboo steamer seen from above: a pale rim with its bindings, and the slatted floor inside. `even` gives the
+  // much darker, smoked bamboo of every second steamer in an unbroken row.
+  const BAMBOO = [['#e3c18f', '#b98c56', '#8a673a', '#6a4b26'], ['#96653a', '#6f4622', '#472b12', '#2f1b0a']];   // rim, inner rim, floor, slats
+  function steamer(g, x, y, r, even = false) {
+    const [rim, inner, floor, slat] = BAMBOO[even ? 1 : 0];
+    g.beginPath(); g.arc(x + r * 0.05, y + r * 0.09, r * 1.02, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fill();
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = rim; g.fill();
+    g.beginPath(); g.arc(x, y, r * 0.84, 0, Math.PI * 2); g.fillStyle = inner; g.fill();
+    g.save(); g.beginPath(); g.arc(x, y, r * 0.78, 0, Math.PI * 2); g.fillStyle = floor; g.fill(); g.clip();
+    g.strokeStyle = slat; g.lineWidth = Math.max(1, r * 0.035);
+    g.beginPath();
+    for (let k = -3; k <= 3; k++) { g.moveTo(x + k * r * 0.24, y - r); g.lineTo(x + k * r * 0.24, y + r); }
+    g.stroke(); g.restore();
+    g.strokeStyle = even ? '#2f1b0a' : '#7a4a22'; g.lineWidth = Math.max(1.5, r * 0.07); g.lineCap = 'butt';
+    g.beginPath();                                                  // three bindings on the rim
+    for (const a of [0.5, 2.6, 4.7]) { g.moveTo(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    g.stroke();
+    g.beginPath(); g.arc(x, y, r * 0.92, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = Math.max(1, r * 0.03); g.stroke();
+  }
+
+  // A soup dumpling seen from above: pleats winding in to the knot on top. `turn` winds them round.
+  function dumpling(g, x, y, r, turn = 0, tint = null) {
+    g.beginPath(); g.arc(x + r * 0.08, y + r * 0.16, r * 1.02, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,0.32)'; g.fill();
+    const skin = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.1);
+    skin.addColorStop(0, '#ffffff'); skin.addColorStop(1, tint || '#d8d2c4');
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = skin; g.fill();
+    g.strokeStyle = 'rgba(110,92,64,0.42)'; g.lineWidth = Math.max(1, r * 0.055); g.lineCap = 'round';
+    g.beginPath();
+    for (let k = 0; k < 12; k++) {
+      const a = turn + k * Math.PI / 6;
+      g.moveTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9);
+      g.quadraticCurveTo(x + Math.cos(a + 0.55) * r * 0.62, y + Math.sin(a + 0.55) * r * 0.62, x + Math.cos(a + 1.05) * r * 0.2, y + Math.sin(a + 1.05) * r * 0.2);
+    }
+    g.stroke(); g.lineCap = 'butt';
+    g.beginPath(); g.arc(x, y, r * 0.17, 0, Math.PI * 2); g.fillStyle = '#efeadf'; g.fill(); g.stroke();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // The counter: a dark band across the screen, with the clock running down along its top edge.
+    const bx = 16, bw = W - 32, bh = S * 1.56, by = cy - bh / 2;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 28); ctx.fillStyle = '#0b0b0d'; ctx.fill(); ctx.clip();
+    ctx.fillStyle = left <= 5 && started ? '#ff453a' : '#2997ff';
+    ctx.fillRect(bx, by, bw * left / TIME, 3);
+
+    const r = S * 0.43, first = Math.max(0, Math.floor(cam - anchor / S - 1)), last = Math.ceil(cam + (W - anchor) / S + 1);
+    lay(last + 2);
+    for (let i = first; i <= last; i++) {
+      if (!line[i]) continue;
+      ctx.globalAlpha = i < at ? 0.45 : 1;                           // the ones behind fade back
+      steamer(ctx, X(i), cy, r, line[i] % 2 === 0);
+    }
+    ctx.globalAlpha = 1;
+    // Under the next two places, which hop reaches them.
+    if (running && !hop && spill <= 0) {
+      ctx.font = '600 ' + Math.max(12, S * 0.15) + 'px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const n of [1, 2]) { ctx.fillStyle = line[at + n] ? '#a1a1a6' : '#424245'; ctx.fillText(n, X(at + n), cy + S * 0.63); }
+    }
+    // The dumpling: on its steamer, in the air (bigger at the top of the hop), or burst where there was none.
+    const d = r * 0.62;
+    if (spill > 0) {
+      const t = 1 - spill / SPILL;                                  // 0 at the landing, 1 when it is back on its steamer
+      if (t < 0.7) {
+        const x = X(mess), out = Math.min(t / 0.25, 1);
+        ctx.fillStyle = '#e0a43a';                                  // the soup
+        for (let k = 0; k < 7; k++) {
+          const a = k * 0.9 + 0.3, far = d * (0.9 + 0.9 * out) * (0.8 + 0.25 * (k % 3));
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * far, cy + Math.sin(a) * far * 0.8, d * (0.2 - 0.02 * (k % 3)) * (1 - 0.3 * out), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1 - 0.5 * (t / 0.7);
+        dumpling(ctx, x, cy, d * (0.92 - 0.12 * out), 0.6, '#e7b9a2');
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.globalAlpha = (t - 0.7) / 0.3; dumpling(ctx, X(at), cy, d, spin); ctx.globalAlpha = 1;
+      }
+    } else if (hop) {
+      const up = Math.sin(Math.PI * clamp(hop.t, 0, 1));
+      dumpling(ctx, X(hop.from + (hop.to - hop.from) * hop.t), cy - up * S * 0.12, d * (1 + 0.28 * up), spin);
+    } else dumpling(ctx, X(at), cy, d, spin);
+    if (clock - fined < 0.9) {                                      // the second a miss cost, drifting up from where it happened
+      const t = (clock - fined) / 0.9;
+      ctx.font = '600 ' + Math.max(13, S * 0.17) + 'px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 1 - t * t; ctx.fillStyle = '#ff453a'; ctx.fillText('\u2212' + FINE + ' s', X(mess), cy - S * (0.6 + 0.1 * t)); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 28); ctx.lineWidth = 1; ctx.strokeStyle = '#2c2c2e'; ctx.stroke();
+  }
+
+  /* ---------- Input and loop ---------- */
+  // The two buttons, the 1 and 2 keys (or the left and right arrows), or a tap on the left or right half of the screen.
+  for (const b of document.querySelectorAll('.hops button')) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(+b.dataset.hop); });
+  }
+  canvas.addEventListener('pointerdown', (e) => { press(e.clientX < W / 2 ? 1 : 2); });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || !running) return;
+    if (e.key === '1' || e.key === 'ArrowLeft') press(1);
+    else if (e.key === '2' || e.key === 'ArrowRight') press(2);
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('resize', resize);
+  el('play').addEventListener('click', start);
+  el('share').addEventListener('click', shareCard);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    if (running && dt > 0) step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  lay(40);
+  resize();
+  if (demo) start();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

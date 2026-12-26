@@ -18,6 +18,8 @@ cells:
     photo: cooking
     focus: "42% 45%"
     credit: "Xiaolongbao"
+    link: "Cook with me"            # opens the dim sum game in static/games/dim-sum/
+    link_url: "/games/dim-sum/"
   - id: table-tennis
     name: Table Tennis
     title: "Butterfly"
