@@ -58,7 +58,7 @@
 <div class="panel" id="panel">
   <div class="card">
     <h1 id="title">Soccer.</h1>
-    <p id="text">First to 3 goals. You take turns: pull back from one of your white pucks with your mouse or finger, aim along the arrow, and let go to shoot.</p>
+    <p id="text">First to 5 goals. You take turns: pull back from one of your white pucks with your mouse or finger, aim along the arrow, and let go to shoot.</p>
     <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
     <div class="actions">
       <button id="play" type="button" autofocus>Play</button>
@@ -75,7 +75,7 @@
   const demo = new URLSearchParams(location.search).has('demo');   // both sides played by the computer
 
   /* Pitch units: u along the pitch (-A at your goal line, +A at Chenhao's), v across it (-B..B). */
-  const WIN = 3, A = 1.5, B = 1;
+  const WIN = 5, A = 1.5, B = 1;
   const MOUTH = 0.3, DEEP = 0.16, POST = 0.014;          // half the goal's width, its depth, and the radius of a post
   const PUCK = 0.085, BALL = 0.05;                       // radii
   const VMAX = 4.2, PULL = 0.6;                          // fastest shot, and the pull that gives it
@@ -290,7 +290,8 @@
   /* ---------- Computer player ---------- */
   // It tries out a few hundred shots on a copy of the pitch (each puck, at the ball so as to send it towards a few points
   // in the goal, a little either side, at three strengths), keeps the one that turns out best, and then plays it
-  // with a small error in aim and strength, so its best ideas do not always come off.
+  // with a small error in aim and strength, so its best ideas do not always come off. The error shrinks with every
+  // goal the other side has scored: the closer you are to winning, the steadier Chenhao plays.
   function plan(side) {
     const dir = side === 0 ? 1 : -1;                                // the way this side attacks
     let best = null;
@@ -312,7 +313,8 @@
         }
       }
     });
-    const angle = best.angle + (Math.random() - 0.5) * 0.14, power = clamp(best.power * (1 + (Math.random() - 0.5) * 0.2), 0.2, 1);
+    const loose = Math.max(1 - 0.15 * score[1 - side], 0.4);        // 1 at the start, 0.4 once the other side has four goals
+    const angle = best.angle + (Math.random() - 0.5) * 0.14 * loose, power = clamp(best.power * (1 + (Math.random() - 0.5) * 0.2 * loose), 0.2, 1);
     return { p: best.p, vu: Math.cos(angle) * power * VMAX, vv: Math.sin(angle) * power * VMAX, t: 0 };
   }
 
