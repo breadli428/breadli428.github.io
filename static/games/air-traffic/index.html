@@ -67,14 +67,16 @@
 <div class="panel" id="panel">
   <div class="card">
     <h1 id="title">Air Traffic.</h1>
-    <p id="text">Chenhao handled 50 flights without a collision. Beat that. Drag from a plane to where it should head, or onto a runway end to land it. Drag a waiting plane onto a runway end to take off, then send it out by the edge with its letter. Scroll or pinch to zoom.</p>
+    <p id="text">Chenhao handled 50 flights before his first collision. Beat that. Drag from a plane to where it should head, or onto a runway end to land it. Drag a waiting plane onto a runway end to take off, then send it out by the edge with its letter. Scroll or pinch to zoom.</p>
     <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
     <div class="actions">
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
     </div>
+    <div id="board"></div>
   </div>
 </div>
+<script src="../leaderboard.js"></script>
 <script>
 (() => {
   const canvas = document.getElementById('game');
@@ -82,10 +84,12 @@
   const el = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // a simple autopilot draws the routes
+  // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'air-traffic', duel: false }) : { offer() {}, reset() {} };
 
   /* Map units: the airport is at (0, 0); one unit is the shorter side of the map, so the map is mw x mh units
      with one of them equal to 1. x runs right, y runs down. */
-  const RECORD = 50;                                     // Chenhao's score: handle more flights than this to win
+  const RECORD = 50;                                     // Chenhao's score: handle more flights than this before a collision to win
   const SPEED = 0.07, SIZE = 0.024;                      // cruising speed (units a second) and half a plane's length
   const WIDE = 0.036;                                    // the runways' width
   const ZONE = 0.05, GATE = 0.06;                        // how close a route must end to a runway end / a plane must come to its exit
@@ -343,11 +347,11 @@
     if (audio && audio.state === 'suspended') audio.resume();
     planes = []; handled = 0; phase = 'play'; next = 0.6; drawing = null; won = false; running = true;
     el('you').textContent = 0; el('note').textContent = '';
-    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
-    running = false;
+    running = false; won = handled > RECORD;                         // the game runs until a collision: past Chenhao's count by then is a win
     el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
     el('title').className = 'result';
     el('text').textContent = handled + ' : ' + RECORD;
@@ -355,6 +359,7 @@
     el('play').textContent = 'Play again';
     el('panel').hidden = false;
     if (won) makeCard();
+    board.offer({ you: handled });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 
@@ -393,7 +398,6 @@
     if (phase !== 'play') return;
     if (close && clock - beep > 0.6) { beep = clock; sound(1040, 0.08, 0.1, 'square'); }
     el('note').textContent = close ? 'Too close!' : '';
-    if (handled > RECORD) { won = true; phase = 'clear'; wait = 0.9; drawing = null; el('note').textContent = ''; }
   }
 
   /* ---------- A picture of the win, to share ---------- */

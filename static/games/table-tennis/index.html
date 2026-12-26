@@ -60,8 +60,10 @@
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
     </div>
+    <div id="board"></div>
   </div>
 </div>
+<script src="../leaderboard.js"></script>
 <script>
 (() => {
   const canvas = document.getElementById('game');
@@ -69,6 +71,8 @@
   const el = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // both sides played by the computer
+  // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'table-tennis', duel: true }) : { offer() {}, reset() {} };
 
   /* Court units: x across the table (-1..1), y along it (0 = your end, 1 = far end), z = height. */
   const WIN = 11, G = 5, REACH = 0.27, LIMIT = 1.35, DEPTH = 0.9, HOLD = 0.34;        // HOLD: height of the blade's centre
@@ -171,7 +175,7 @@
     you.score = cpu.score = 0; cpu.x = 0; cpu.y = HOME;
     el('you').textContent = el('cpu').textContent = 0;
     server = 0; wait = 0.7; ball.shown = false; running = true;
-    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
@@ -183,6 +187,7 @@
     el('play').textContent = 'Play again';
     el('panel').hidden = false;
     if (won) makeCard();
+    board.offer({ you: you.score, them: cpu.score, won });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 

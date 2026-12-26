@@ -72,8 +72,10 @@
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
     </div>
+    <div id="board"></div>
   </div>
 </div>
+<script src="../leaderboard.js"></script>
 <script>
 (() => {
   const canvas = document.getElementById('game');
@@ -81,6 +83,8 @@
   const el = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // a steady-handed computer does the hopping
+  // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'dim-sum', duel: false }) : { offer() {}, reset() {} };
 
   const RECORD = 180;                                    // Chenhao's score: get further than this to win
   const TIME = 30;                                       // seconds on the clock; it starts with the first hop
@@ -139,7 +143,7 @@
     line = []; row = 0; lay(40);
     at = 0; hop = null; queue = []; spill = 0; left = TIME; started = false; cam = 0; won = false; running = true;
     el('you').textContent = 0; el('note').textContent = TIME.toFixed(1) + ' s';
-    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
@@ -152,6 +156,7 @@
     el('panel').hidden = false;
     sound(won ? 880 : 200, 0.3, 0.14, 'sine');
     if (won) makeCard();
+    board.offer({ you: at });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 

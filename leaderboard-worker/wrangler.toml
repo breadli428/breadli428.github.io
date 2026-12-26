@@ -1,0 +1,9 @@
+# Only needed if you deploy from a terminal with Wrangler (see README.md). The dashboard route does not use this file.
+name = "leaderboard"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[[d1_databases]]
+binding = "DB"                         # the Worker reads the database as env.DB
+database_name = "leaderboard"
+database_id = "PASTE-THE-ID-FROM-wrangler-d1-create-HERE"

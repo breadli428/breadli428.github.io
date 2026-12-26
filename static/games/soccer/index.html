@@ -64,8 +64,10 @@
       <button id="play" type="button" autofocus>Play</button>
       <button id="share" class="quiet" type="button" hidden>Share</button>
     </div>
+    <div id="board"></div>
   </div>
 </div>
+<script src="../leaderboard.js"></script>
 <script>
 (() => {
   const canvas = document.getElementById('game');
@@ -73,6 +75,8 @@
   const el = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const demo = new URLSearchParams(location.search).has('demo');   // both sides played by the computer
+  // The top ten, under the panel's buttons (see ../leaderboard.js); it asks for a name after a result that gets on.
+  const board = window.Leaderboard && !demo ? window.Leaderboard({ game: 'soccer', duel: true }) : { offer() {}, reset() {} };
 
   /* Pitch units: u along the pitch (-A at your goal line, +A at Chenhao's), v across it (-B..B). */
   const WIN = 5, A = 1.5, B = 1;
@@ -222,7 +226,7 @@
     score[0] = score[1] = 0;
     el('you').textContent = el('cpu').textContent = 0;
     place(); turn = 0; flash = 0; running = true; ready();
-    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true; board.reset();
   }
 
   function finish() {
@@ -235,6 +239,7 @@
     el('play').textContent = 'Play again';
     el('panel').hidden = false;
     if (won) makeCard();
+    board.offer({ you: score[0], them: score[1], won });
     if (demo) setTimeout(start, 1500); else el('play').focus();
   }
 
