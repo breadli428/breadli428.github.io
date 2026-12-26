@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Air Traffic | Chenhao Li</title>
+<!-- Same typeface as the main site: the system font on Apple devices, Inter everywhere else. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #000; color: #f5f5f7; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 17px; line-height: 1.47059; letter-spacing: -0.022em;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; text-rendering: optimizeLegibility;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  /* A line of background text under the map (the canvas is transparent around it). */
+  .story { position: fixed; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); margin: 0; padding: 0 22px; text-align: center; font-size: 14px; line-height: 1.3; letter-spacing: -0.01em; color: #86868b; pointer-events: none; }
+  .back { position: fixed; top: 11px; left: 22px; z-index: 3; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: #fff; text-decoration: none; }
+  .head { position: fixed; top: 44px; left: 0; right: 0; z-index: 1; pointer-events: none; }
+  .score { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
+  .score span { width: 4.4em; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; }
+  .score span:first-child { text-align: right; }
+  .score b { min-width: 1.3em; text-align: center; font-size: clamp(36px, 5.2vw, 64px); line-height: 1; font-weight: 700; letter-spacing: -0.009em; font-variant-numeric: tabular-nums; }
+  .score i { font-style: normal; font-size: clamp(24px, 2.6vw, 32px); font-weight: 600; color: #424245; }
+  .note { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; min-height: 1.3em; }
+  /* Game speed, top right: two small buttons in one pill. */
+  .speed { position: fixed; top: 8px; right: 22px; z-index: 1; display: flex; gap: 2px; padding: 2px; border-radius: 980px; box-shadow: inset 0 0 0 1px #424245; }
+  .speed button { min-height: 28px; padding: 4px 12px; font-size: 14px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: #a1a1a6; background: none; }
+  .speed button:hover { color: #fff; background: none; }
+  .speed button.on, .speed button.on:hover { color: #fff; background: #0071e3; }
+  .panel { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .panel[hidden] { display: none; }
+  .card { max-width: 680px; text-align: center; }
+  h1 { margin: 0 0 14px; font-size: clamp(36px, 5.2vw, 64px); line-height: 1.0625; font-weight: 700; letter-spacing: -0.009em; text-wrap: balance; }
+  p { margin: 0 0 28px; font-size: 17px; line-height: 1.47059; color: #a1a1a6; text-wrap: balance; }
+  button { font: inherit; font-size: 17px; line-height: 1.17648; font-weight: 400; color: #fff; background: #0071e3; border: 0; border-radius: 980px; min-height: 44px; padding: 11px 22px; cursor: pointer; }
+  button:hover { background: #0077ed; }
+  button.quiet { color: #2997ff; background: none; box-shadow: inset 0 0 0 1px #2997ff; }
+  button.quiet:hover { color: #fff; background: #2997ff; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  h1.result { font-size: clamp(28px, 3.6vw, 44px); line-height: 1.14; white-space: pre-line; }   /* the longer end-of-game heading */
+  /* The image made after a win, shown small on the panel; Share / Save hands over the full-size file. */
+  #card { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 28px; border-radius: 18px; box-shadow: 0 0 0 1px #424245; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<p class="story">Chenhao travels to learn world models in the real world.</p>
+<canvas id="game"></canvas>
+<a class="back" href="/#life">&#8249; Chenhao Li</a>
+<div class="speed" role="group" aria-label="Game speed">
+  <button type="button" data-rate="1" class="on" aria-pressed="true">1x</button>
+  <button type="button" data-rate="2" aria-pressed="false">2x</button>
+</div>
+<div class="head">
+  <div class="score"><span>You</span><b id="you">0</b><i>:</i><b id="cpu">50</b><span>Chenhao</span></div>
+  <p class="note" id="note"></p>
+</div>
+<div class="panel" id="panel">
+  <div class="card">
+    <h1 id="title">Air Traffic.</h1>
+    <p id="text">Chenhao handled 50 flights without a collision. Beat that. Drag from a plane to where it should head, or onto a runway end to land it. Drag a waiting plane onto a runway end to take off, then send it out by the edge with its letter. Scroll or pinch to zoom.</p>
+    <img id="card" alt="Your winning score against Chenhao" width="1200" height="630" hidden>
+    <div class="actions">
+      <button id="play" type="button" autofocus>Play</button>
+      <button id="share" class="quiet" type="button" hidden>Share</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const el = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const demo = new URLSearchParams(location.search).has('demo');   // a simple autopilot draws the routes
+
+  /* Map units: the airport is at (0, 0); one unit is the shorter side of the map, so the map is mw x mh units
+     with one of them equal to 1. x runs right, y runs down. */
+  const RECORD = 50;                                     // Chenhao's score: handle more flights than this to win
+  const SPEED = 0.07, SIZE = 0.024;                      // cruising speed (units a second) and half a plane's length
+  const WIDE = 0.036;                                    // the runways' width
+  const ZONE = 0.05, GATE = 0.06;                        // how close a route must end to a runway end / a plane must come to its exit
+  const HIT = 0.034, WARN = 0.11;                        // planes this close collide / are flagged as too close
+  const GAP = 0.014;                                     // spacing of the points along a route
+  const TURN = 0.055, FINAL = 0.07;                      // a plane's turning radius, and the straight run-in before a runway end
+  // The airport is Zurich (ZRH). The map has the two of its three runways that cross: 16/34 (towards 154 degrees, the
+  // long one) and 10/28 (towards 095 degrees). `at` is how far along each, from its first end, the crossing lies; the
+  // lengths and the place of the crossing are roughly to scale, not surveyed.
+  const CROSS = [0.026, 0.054];
+  const RWYS = [{ names: ['16', '34'], bear: 154, len: 0.36, at: 0.68 }, { names: ['10', '28'], bear: 95, len: 0.26, at: 0.5 }].map((r) => {
+    const a = r.bear * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a);
+    return { ...r, dx, dy, ends: [[CROSS[0] - dx * r.len * r.at, CROSS[1] - dy * r.len * r.at], [CROSS[0] + dx * r.len * (1 - r.at), CROSS[1] + dy * r.len * (1 - r.at)]] };
+  });
+  // The four runway ends, numbered 0: 16, 1: 34, 2: 10, 3: 28. The other end of the same runway is `end ^ 1`.
+  const ENDS = RWYS.flatMap((r) => r.ends);
+  const along = (end) => { const r = RWYS[end >> 1], s = end & 1 ? -1 : 1; return [r.dx * s, r.dy * s]; };   // the way a plane runs from that end
+  const STOP = 0.19;                                     // a landing plane is off the runway after this distance
+  // Departures wait on the terminal side of the end of runway 28. Sent to any runway end, they taxi there,
+  // run along that runway and are off the ground after LIFT.
+  const PARK = 3, LIFT = 0.16, [TX, TY] = along(PARK), UPX = -TY, UPY = TX;
+  const spot = (i) => [ENDS[PARK][0] + UPX * 0.078 + TX * (-0.05 + i * 0.055), ENDS[PARK][1] + UPY * 0.078 + TY * (-0.05 + i * 0.055)];
+  const SPOTS = 3, NAMES = ['N', 'E', 'S', 'W'];
+
+  // A plane: state is 'air', or on the ground 'parked' (waiting to depart), 'lineup' (taxiing out), 'roll', 'landing'.
+  // path: the points of the route it was given that are still ahead; with none left it flies straight on.
+  // land: the runway end (0 to 3) it has been sent to land on, or null; out: the end a departure takes off from;
+  // gate: for a departure, the exit it must leave by (index into NAMES), else null; h: heading, show: the heading drawn.
+  let planes = [], handled = 0, phase = 'play', wait = 0, next = 0, clock = 0, beep = 0;
+  let drawing = null, planned = null;                    // the drag in progress ({ p, x, y, id }) and what letting go now would do
+  let running = false, audio = null, won = false, rate = 1;   // rate: game speed, 1 or 2
+  let mouse = null, hover = null;                        // where the mouse is, and the plane under it that could be picked up
+  // The view. B is the size of a map unit in pixels with the whole map in view; U is the same at the current zoom
+  // (U = B * zoom); (camx, camy) is the map point shown at the centre of the view.
+  let W = 0, H = 0, ox = 0, oy = 0, B = 1, U = 1, mw = 1, mh = 1, font = 'sans-serif';
+  let zoom = 1, camx = 0, camy = 0;
+  const ZOOM = 3;                                        // how far in the map can be zoomed
+  const X = (x) => ox + (x - camx) * U, Y = (y) => oy + (y - camy) * U;
+  // Keep the view on the map, so that zooming out all the way brings the whole map back.
+  function frameView() {
+    zoom = clamp(zoom, 1, ZOOM); U = B * zoom;
+    const rx = mw / 2 * (1 - 1 / zoom), ry = mh / 2 * (1 - 1 / zoom);
+    camx = clamp(camx, -rx, rx); camy = clamp(camy, -ry, ry);
+  }
+  // Zoom by `factor`, keeping the map point under the screen point (sx, sy) where it is.
+  function zoomAt(factor, sx, sy) {
+    const mx = (sx - ox) / U + camx, my = (sy - oy) / U + camy;
+    zoom = clamp(zoom * factor, 1, ZOOM); U = B * zoom;
+    camx = mx - (sx - ox) / U; camy = my - (sy - oy) / U;
+    frameView();
+  }
+  const view = () => { ctx.beginPath(); ctx.roundRect(ox - mw * B / 2, oy - mh * B / 2, mw * B, mh * B, 28); };   // the window the map is seen through
+  const gates = () => [[0, -mh / 2], [mw / 2, 0], [0, mh / 2], [-mw / 2, 0]];
+  const far = (a, bx, by) => Math.hypot(a.x - bx, a.y - by);
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = el('note').getBoundingClientRect().bottom + 14, bottom = W < 520 ? 74 : 58, side = 16;
+    const w = W - 2 * side, h = Math.max(H - top - bottom, 160);
+    B = Math.min(w, h); mw = w / B; mh = h / B;
+    ox = W / 2; oy = top + h / 2;
+    font = getComputedStyle(document.body).fontFamily;
+    frameView();
+    for (const p of planes) { p.x = clamp(p.x, -mw / 2, mw / 2); p.y = clamp(p.y, -mh / 2, mh / 2); }
+  }
+
+  /* ---------- Sound: short synthesised tones, no audio files ---------- */
+  function sound(freq, dur, vol, type = 'triangle') {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+
+  /* ---------- Traffic ---------- */
+  function arrive() {
+    // Somewhere on the edge of the map, away from the exits and from other planes, heading roughly for the airport.
+    for (let tries = 0; tries < 30; tries++) {
+      const along = Math.random() * 2 * (mw + mh);
+      let x, y;
+      if (along < mw) { x = along - mw / 2; y = -mh / 2; }
+      else if (along < mw + mh) { x = mw / 2; y = along - mw - mh / 2; }
+      else if (along < 2 * mw + mh) { x = along - mw - mh - mw / 2; y = mh / 2; }
+      else { x = -mw / 2; y = along - 2 * mw - mh - mh / 2; }
+      if (gates().some(([gx, gy]) => Math.hypot(x - gx, y - gy) < 0.2)) continue;
+      if (planes.some((p) => p.state !== 'parked' && far(p, x, y) < 0.3)) continue;
+      const h = Math.atan2(-y, -x) + (Math.random() - 0.5) * 0.9;
+      planes.push({ x, y, h, show: h, v: SPEED, state: 'air', path: [], land: null, gate: null, age: 0, s: 0, t: 0 });
+      return;
+    }
+  }
+
+  function depart() {
+    const taken = planes.filter((p) => p.state === 'parked').map((p) => p.spot);
+    const free = [...Array(SPOTS).keys()].find((i) => !taken.includes(i));
+    if (free === undefined) return false;
+    const [x, y] = spot(free), h = Math.atan2(-UPY, -UPX);
+    planes.push({ x, y, h, show: h, v: 0, state: 'parked', spot: free, path: [], land: null, gate: Math.floor(Math.random() * 4), age: 0, s: 0, t: 0 });
+    return true;
+  }
+
+  // Clear a waiting departure to take off from the runway end `e`.
+  function launch(p, e) {
+    p.out = e; p.state = 'lineup'; p.t = 0; p.from = [p.x, p.y]; p.taxi = Math.max(0.7, far(p, ...ENDS[e]) / 0.14);
+    sound(520, 0.07, 0.14);
+  }
+
+  function done(p, tone) {
+    p.gone = true; handled++;
+    el('you').textContent = handled;
+    sound(tone, 0.22, 0.14, 'sine');
+  }
+
+  function fly(p, dt) {
+    p.age += dt;
+    if (p.state === 'parked') return;
+    if (p.state === 'lineup') {                                     // taxiing from its parking spot to the runway end it was given
+      const [ex, ey] = ENDS[p.out];
+      p.t = Math.min(p.t + dt / p.taxi, 1);
+      p.x = p.from[0] + (ex - p.from[0]) * p.t; p.y = p.from[1] + (ey - p.from[1]) * p.t;
+      p.h = Math.atan2(ey - p.from[1], ex - p.from[0]);
+      if (p.t >= 1) { const [ax, ay] = along(p.out); p.state = 'roll'; p.s = 0; p.v = 0.012; p.h = Math.atan2(ay, ax); }
+    } else if (p.state === 'roll') {                                // take-off run
+      const [ax, ay] = along(p.out);
+      p.v += 0.04 * dt; p.s += p.v * dt;
+      p.x = ENDS[p.out][0] + ax * p.s; p.y = ENDS[p.out][1] + ay * p.s;
+      if (p.s >= LIFT) p.state = 'air';
+    } else if (p.state === 'landing') {                             // touched down: slowing along the runway until it is clear
+      const [ax, ay] = along(p.land);
+      p.v = Math.max(p.v - 0.0095 * dt, 0.02); p.s += p.v * dt;
+      p.x = ENDS[p.land][0] + ax * p.s; p.y = ENDS[p.land][1] + ay * p.s;
+      if (p.s >= STOP) done(p, 660);
+    } else {
+      p.v += clamp(SPEED - p.v, -0.05 * dt, 0.05 * dt);
+      let left = p.v * dt;
+      while (left > 0) {
+        const to = p.path.length ? p.path[0] : p.land !== null ? ENDS[p.land] : null;
+        if (!to) { p.x += Math.cos(p.h) * left; p.y += Math.sin(p.h) * left; break; }
+        const d = Math.hypot(to[0] - p.x, to[1] - p.y);
+        if (d > 1e-6) p.h = Math.atan2(to[1] - p.y, to[0] - p.x);
+        if (d > left) { p.x += (to[0] - p.x) / d * left; p.y += (to[1] - p.y) / d * left; break; }
+        p.x = to[0]; p.y = to[1]; left -= d;
+        if (p.path.length) p.path.shift();
+        else { const [ax, ay] = along(p.land); p.state = 'landing'; p.s = 0; p.h = Math.atan2(ay, ax); sound(300, 0.12, 0.12); break; }
+      }
+      if (p.state === 'air') {
+        let leaving = false;
+        if (p.gate !== null) {                                      // a departure is away once it reaches its exit
+          const d = far(p, ...gates()[p.gate]), outside = Math.abs(p.x) > mw / 2 || Math.abs(p.y) > mh / 2;
+          if (d < GATE || (outside && d < GATE * 1.6)) return done(p, 880);
+          leaving = d < GATE * 2.6;
+        }
+        // Flying straight at the edge of the map, a plane turns back in, in time to stay on it.
+        if (!p.path.length && p.land === null && !leaving) {
+          const m = TURN * 1.1;
+          let h = p.h;
+          if ((p.x < -mw / 2 + m && Math.cos(h) < 0) || (p.x > mw / 2 - m && Math.cos(h) > 0)) h = Math.PI - h;
+          if ((p.y < -mh / 2 + m && Math.sin(h) < 0) || (p.y > mh / 2 - m && Math.sin(h) > 0)) h = -h;
+          if (h !== p.h) p.path = turnTo(p, h);
+        }
+      }
+    }
+    // The drawn heading swings round to the real one.
+    const turn = Math.atan2(Math.sin(p.h - p.show), Math.cos(p.h - p.show));
+    p.show += clamp(turn, -7 * dt, 7 * dt);
+  }
+
+  /* ---------- Routes: every one is a list of points that already has the plane's turns in it ---------- */
+  const TAU = Math.PI * 2, wrap = (a) => ((a % TAU) + TAU) % TAU, sweepOf = (a) => (wrap(a) > TAU - 1e-6 ? 0 : wrap(a));
+  // A straight stretch, as points a GAP apart (its start not included).
+  function line(x0, y0, x1, y1) {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / GAP)), pts = [];
+    for (let i = 1; i <= n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+    return pts;
+  }
+  // A turn of radius TURN from (x, y), heading h, through `sweep` radians to side s (1: the heading grows, which is a
+  // right turn on the map; -1: a left turn). Adds its points to pts and returns where it ends, as [x, y].
+  function arc(pts, x, y, h, s, sweep) {
+    if (sweep <= 0) return [x, y];
+    const cx = x - s * TURN * Math.sin(h), cy = y + s * TURN * Math.cos(h), n = Math.max(1, Math.ceil(sweep * TURN / (GAP / 3)));
+    for (let i = 1; i <= n; i++) { const a = h + s * sweep * i / n; pts.push([cx + s * TURN * Math.sin(a), cy - s * TURN * Math.cos(a)]); }
+    return pts[pts.length - 1];
+  }
+  // Turn round to the heading h the shorter way, then a few lengths straight on to settle on it.
+  function turnTo(p, h) {
+    const d = Math.atan2(Math.sin(h - p.h), Math.cos(h - p.h)), pts = [];
+    const [x, y] = arc(pts, p.x, p.y, p.h, d < 0 ? -1 : 1, Math.abs(d));
+    return pts.concat(line(x, y, x + Math.cos(h) * 0.03, y + Math.sin(h) * 0.03));
+  }
+  // Head for the point (tx, ty): a turn, to whichever side makes the shorter way, onto the straight line through it.
+  function steer(p, tx, ty) {
+    let best = null;
+    for (const s of [1, -1]) {
+      const dx = tx - (p.x - s * TURN * Math.sin(p.h)), dy = ty - (p.y + s * TURN * Math.cos(p.h)), D = Math.hypot(dx, dy);
+      if (D <= TURN) continue;                                      // the point is inside the turn to this side: turn the other way
+      const run = Math.sqrt(D * D - TURN * TURN), sweep = sweepOf(s * (Math.atan2(dy, dx) + s * Math.atan2(TURN, run) - p.h));
+      if (!best || sweep * TURN + run < best.len) best = { s, sweep, len: sweep * TURN + run };
+    }
+    const pts = [];
+    const [x, y] = best ? arc(pts, p.x, p.y, p.h, best.s, best.sweep) : [p.x, p.y];
+    return pts.concat(line(x, y, tx, ty));
+  }
+  // Land on the runway end e: a turn, a straight, and a turn onto the runway's line a short way out, then straight in.
+  // The shortest of the four ways of choosing the two turns' sides.
+  function approach(p, e) {
+    const [ax, ay] = along(e), hf = Math.atan2(ay, ax), [ex, ey] = ENDS[e], fx = ex - ax * FINAL, fy = ey - ay * FINAL;
+    let best = null;
+    for (const s1 of [1, -1]) for (const s2 of [1, -1]) {
+      const dx = fx - s2 * TURN * Math.sin(hf) - (p.x - s1 * TURN * Math.sin(p.h)), dy = fy + s2 * TURN * Math.cos(hf) - (p.y + s1 * TURN * Math.cos(p.h));
+      const D = Math.hypot(dx, dy);
+      if (D < (s1 === s2 ? 1e-9 : 2 * TURN)) continue;              // the two turns overlap: no straight joins them
+      const run = s1 === s2 ? D : Math.sqrt(D * D - 4 * TURN * TURN), h = Math.atan2(dy, dx) + (s1 === s2 ? 0 : s1 * Math.atan2(2 * TURN, run));
+      const a1 = sweepOf(s1 * (h - p.h)), a2 = sweepOf(s2 * (hf - h)), len = (a1 + a2) * TURN + run;
+      if (!best || len < best.len) best = { s1, s2, h, a1, a2, run, len };
+    }
+    const pts = [];
+    if (best) {
+      const [x, y] = arc(pts, p.x, p.y, p.h, best.s1, best.a1), x2 = x + Math.cos(best.h) * best.run, y2 = y + Math.sin(best.h) * best.run;
+      if (best.run > 1e-6) pts.push(...line(x, y, x2, y2));
+      arc(pts, x2, y2, best.h, best.s2, best.a2);
+    }
+    return pts.concat(line(fx, fy, ex, ey));
+  }
+
+  // The test autopilot: every arrival to the nearest runway end, every departure off the end that points best at its
+  // exit once the runways are quiet, and then towards that exit.
+  function autopilot() {
+    for (const p of planes) {
+      if (p.state === 'air' && p.gate === null && p.land === null && p.age > 0.5) {
+        p.land = ENDS.reduce((best, e, i) => far(p, ...e) < far(p, ...ENDS[best]) ? i : best, 0);
+        p.path = approach(p, p.land);
+      } else if (p.state === 'air' && p.gate !== null && !p.path.length) {
+        const [gx, gy] = gates()[p.gate], off = Math.atan2(gy - p.y, gx - p.x) - p.h;
+        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.03) p.path = steer(p, gx, gy);
+      } else if (p.state === 'parked' && p.age > 1) {
+        const busy = planes.some((q) => q !== p && (q.state === 'lineup' || q.state === 'roll' || q.state === 'landing' || (q.land !== null && far(q, ...CROSS) < 0.45)));
+        if (busy) continue;
+        const [gx, gy] = gates()[p.gate], aimed = (e) => { const [ax, ay] = along(e); return ax * (gx - ENDS[e][0]) + ay * (gy - ENDS[e][1]); };
+        launch(p, [0, 1, 2, 3].reduce((best, e) => aimed(e) > aimed(best) ? e : best, 0));
+      }
+    }
+  }
+
+  /* ---------- Rules ---------- */
+  function start() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audio = null; } }
+    if (audio && audio.state === 'suspended') audio.resume();
+    planes = []; handled = 0; phase = 'play'; next = 0.6; drawing = null; won = false; running = true;
+    el('you').textContent = 0; el('note').textContent = '';
+    el('panel').hidden = true; el('card').hidden = el('share').hidden = true;
+  }
+
+  function finish() {
+    running = false;
+    el('title').textContent = won ? 'You won.\nTell Chenhao to practice more!' : 'You lost.\nPractice more!';   // one sentence per line
+    el('title').className = 'result';
+    el('text').textContent = handled + ' : ' + RECORD;
+    el('note').textContent = '';
+    el('play').textContent = 'Play again';
+    el('panel').hidden = false;
+    if (won) makeCard();
+    if (demo) setTimeout(start, 1500); else el('play').focus();
+  }
+
+  function step(dt) {
+    clock += dt;
+    if (phase !== 'play') { if ((wait -= dt) <= 0) finish(); return; }
+    if (demo) autopilot();
+    // New flights come faster and faster as the count goes up, and more may be up at once: the gap between them is
+    // about 5.8 s at the start, 3.9 s after 20 flights and 2.6 s after 50. The first is an arrival, then two in five a departure.
+    if ((next -= dt) <= 0) {
+      const flying = planes.filter((p) => p.state !== 'parked').length;
+      if (!(planes.length && Math.random() < 0.4 && depart()) && flying < Math.min(8 + Math.floor(handled / 9), 16)) arrive();
+      next = Math.max(1.4, 5.8 / (1 + 0.025 * handled)) * (0.8 + 0.4 * Math.random());
+    }
+    for (const p of planes) fly(p, dt);
+    planes = planes.filter((p) => !p.gone);
+    if (drawing && (drawing.p.gone || (drawing.p.state !== 'air' && drawing.p.state !== 'parked'))) drawing = null;
+
+    // Separation: planes in the air against each other, planes on a runway against each other (not ones parked or taxiing).
+    let close = false;
+    for (const p of planes) p.alert = false;
+    for (let i = 0; i < planes.length; i++) {
+      for (let j = i + 1; j < planes.length; j++) {
+        const a = planes[i], b = planes[j];
+        const idle = (p) => p.state === 'parked' || p.state === 'lineup';
+        if (idle(a) || idle(b) || (a.state === 'air') !== (b.state === 'air')) continue;
+        const d = far(a, b.x, b.y);
+        if (d < WARN) { a.alert = b.alert = close = true; }
+        if (d < HIT && phase === 'play') {
+          a.hit = b.hit = true; phase = 'crash'; wait = 1.5; drawing = null;
+          el('note').textContent = 'Collision.';
+          sound(150, 0.5, 0.3, 'sawtooth');
+        }
+      }
+    }
+    if (phase !== 'play') return;
+    if (close && clock - beep > 0.6) { beep = clock; sound(1040, 0.08, 0.1, 'square'); }
+    el('note').textContent = close ? 'Too close!' : '';
+    if (handled > RECORD) { won = true; phase = 'clear'; wait = 0.9; drawing = null; el('note').textContent = ''; }
+  }
+
+  /* ---------- A picture of the win, to share ---------- */
+  // Drawn in the browser after a win: the score and a few words on the left, the map as it stood on the right.
+  // Nothing is uploaded; Share hands the file to the device's share sheet, or saves it where there is none.
+  let card = null;
+  function makeCard() {
+    // Wait for the site's typeface in the weights the card uses, so it is never drawn in a fallback font.
+    const ready = document.fonts ? Promise.all([400, 600, 700].map((wt) => document.fonts.load(wt + ' 20px Inter'))) : Promise.resolve();
+    ready.catch(() => {}).then(drawCard);
+  }
+  function drawCard() {
+    if (running) return;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const w = c.width = 1200, h = c.height = 630;
+    const result = handled + ' : ' + RECORD;
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    // The square of the map around the airport, with rounded corners, on the right-hand side.
+    const dpr = canvas.width / W, side = 500;
+    g.save(); g.beginPath(); g.roundRect(900 - side / 2, h / 2 - side / 2, side, side, 28); g.clip();
+    g.drawImage(canvas, (ox - B / 2) * dpr, (oy - B / 2) * dpr, B * dpr, B * dpr, 900 - side / 2, h / 2 - side / 2, side, side);
+    g.restore();
+    g.beginPath(); g.roundRect(900 - side / 2, h / 2 - side / 2, side, side, 28); g.lineWidth = 1; g.strokeStyle = '#2c2c2e'; g.stroke();
+    const text = (str, x, y, weight, size, colour) => { g.font = weight + ' ' + size + 'px ' + font; g.fillStyle = colour; g.fillText(str, x, y); };
+    text('Air Traffic', 72, 128, 600, 26, '#a1a1a6');
+    text('I beat Chenhao.', 72, 212, 700, 68, '#f5f5f7');
+    text(result, 68, 372, 700, 150, '#f5f5f7');
+    text('Chenhao travels to learn world models', 72, 462, 400, 22, '#86868b');
+    text('in the real world.', 72, 492, 400, 22, '#86868b');
+    text(location.host || 'breadli428.github.io', 72, 566, 600, 24, '#2997ff');
+    c.toBlob((blob) => {
+      if (!blob || running) return;
+      if (card) URL.revokeObjectURL(card.url);
+      card = { url: URL.createObjectURL(blob), file: new File([blob], 'air-traffic.png', { type: 'image/png' }),
+               words: 'I beat Chenhao at air traffic control, ' + result + '.' };
+      card.sheet = !!(navigator.canShare && navigator.canShare({ files: [card.file] }));
+      el('card').src = card.url;
+      el('share').textContent = card.sheet ? 'Share' : 'Save image';
+      el('card').hidden = el('share').hidden = false;
+    }, 'image/png');
+  }
+  async function shareCard() {
+    if (!card) return;
+    if (card.sheet) {
+      try { await navigator.share({ files: [card.file], title: 'Air Traffic', text: card.words }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }            // any other failure: fall back to saving the file
+    }
+    const a = document.createElement('a');
+    a.href = card.url; a.download = 'air-traffic.png'; a.click();
+  }
+
+  /* ---------- Drawing ---------- */
+  const BLUE = '#2997ff', RED = '#ff453a';
+  function label(str, x, y, size, colour, weight = 600) {
+    ctx.font = weight + ' ' + size + 'px ' + font; ctx.fillStyle = colour; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(str, x, y);
+  }
+
+  function drawMap() {
+    const x0 = X(-mw / 2), y0 = Y(-mh / 2), w = mw * U, h = mh * U;
+    view(); ctx.fillStyle = '#0b0b0d'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.055)';  // range rings around the airport
+    for (let r = 0.2; r < Math.hypot(mw, mh) / 2 + 0.2; r += 0.2) { ctx.beginPath(); ctx.arc(X(0), Y(0), r * U, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(x0 + w, Y(0)); ctx.moveTo(X(0), y0); ctx.lineTo(X(0), y0 + h); ctx.stroke();
+
+    // Exits: a short bar on the edge and a letter just inside it. The one a routed departure is heading for lights up.
+    const wanted = drawing && drawing.p.gate !== null ? drawing.p.gate : -1;
+    gates().forEach(([gx, gy], i) => {
+      const on = i === wanted, across = i % 2 === 0, bar = GATE * U;
+      ctx.beginPath();
+      const bx = X(gx) - Math.sign(gx) * 2.5, by = Y(gy) - Math.sign(gy) * 2.5;   // just inside the edge, so the window does not cut it
+      if (across) { ctx.moveTo(bx - bar, by); ctx.lineTo(bx + bar, by); } else { ctx.moveTo(bx, by - bar); ctx.lineTo(bx, by + bar); }
+      ctx.lineWidth = on ? 4 : 3; ctx.lineCap = 'round'; ctx.strokeStyle = on ? BLUE : '#6e6e73'; ctx.stroke(); ctx.lineCap = 'butt';
+      label(NAMES[i], X(gx) - Math.sign(gx) * 22, Y(gy) - Math.sign(gy) * 20, 15, on ? BLUE : '#a1a1a6');
+    });
+
+    // The airport. Each runway is drawn in its own frame, turned to its bearing: first the surfaces (with the parking
+    // and its taxiway beside the end of 28), then the paint, so that the crossing comes out clean.
+    const k = U, wd = WIDE * k;
+    const turned = (r, paint) => {
+      const [a, b] = r.ends;
+      ctx.save(); ctx.translate(X((a[0] + b[0]) / 2), Y((a[1] + b[1]) / 2)); ctx.rotate(Math.atan2(r.dy, r.dx));
+      paint(r.len * k); ctx.restore();
+    };
+    turned(RWYS[1], (L) => {
+      ctx.fillStyle = '#1d1d1f';
+      ctx.beginPath(); ctx.roundRect(L / 2 - 0.095 * k, -0.111 * k, 0.18 * k, 0.066 * k, 0.012 * k); ctx.fill();
+      ctx.fillRect(L / 2 - 0.03 * k, -0.05 * k, 0.03 * k, 0.05 * k);
+    });
+    for (const r of RWYS) turned(r, (L) => { ctx.fillStyle = '#3a3a3c'; ctx.fillRect(-L / 2, -wd / 2, L, wd); });
+    for (const r of RWYS) turned(r, (L) => {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1, wd * 0.07);
+      ctx.setLineDash([wd * 0.55, wd * 0.45]);
+      ctx.beginPath(); ctx.moveTo(-L / 2 + wd * 1.5, 0); ctx.lineTo(L / 2 - wd * 1.5, 0); ctx.stroke(); ctx.setLineDash([]);
+      for (const s of [-1, 1]) {                                      // threshold bars, and the runway's number at each end
+        ctx.beginPath(); ctx.moveTo(s * (L / 2 - wd * 0.18), -wd * 0.36); ctx.lineTo(s * (L / 2 - wd * 0.18), wd * 0.36); ctx.stroke();
+        if (wd >= 16) {
+          ctx.save(); ctx.translate(s * (L / 2 - wd * 0.85), 0); ctx.rotate(-s * Math.PI / 2);   // read the right way up by a plane landing over this end
+          label(r.names[s < 0 ? 0 : 1], 0, 0, wd * 0.5, 'rgba(255,255,255,0.8)', 700); ctx.restore();
+        }
+      }
+    });
+    // A ring at each runway end: where a drag ends to land a plane or to send a waiting one off. They brighten while
+    // such a plane is being dragged, and the one under the pointer lights up.
+    const aim = planned && planned.end !== undefined ? planned.end : null;
+    const offered = drawing && (drawing.p.state === 'parked' || drawing.p.gate === null);
+    ENDS.forEach(([ex, ey], e) => {
+      const on = aim === e;
+      ctx.beginPath(); ctx.arc(X(ex), Y(ey), ZONE * k, 0, Math.PI * 2);
+      ctx.lineWidth = on ? 2 : 1; ctx.strokeStyle = on ? BLUE : offered ? 'rgba(41,151,255,0.6)' : 'rgba(255,255,255,0.16)';
+      ctx.setLineDash(on ? [] : [4, 5]); ctx.stroke(); ctx.setLineDash([]);
+    });
+    label('ZRH', X(CROSS[0] - 0.13), Y(CROSS[1] + 0.088), 12, '#6e6e73');
+  }
+
+  // A planned route, drawn as a row of small arrowheads pointing along it. `lead` (0..1) is how far along the first gap
+  // the first one sits: counting it up moves the whole row forwards.
+  function chevrons(pts, colour, lead = 0.5) {
+    const gap = Math.max(14, 0.034 * U), size = Math.max(4, 0.0105 * U);
+    ctx.lineWidth = Math.max(1.5, size * 0.32); ctx.strokeStyle = colour; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    let need = gap * lead;
+    for (let i = 1; i < pts.length; i++) {
+      const x0 = X(pts[i - 1][0]), y0 = Y(pts[i - 1][1]), dx = X(pts[i][0]) - x0, dy = Y(pts[i][1]) - y0, len = Math.hypot(dx, dy);
+      if (!len) continue;
+      const ux = dx / len, uy = dy / len;
+      for (; need <= len; need += gap) {
+        const x = x0 + ux * need, y = y0 + uy * need;
+        ctx.moveTo(x - ux * size - uy * size * 0.75, y - uy * size + ux * size * 0.75); ctx.lineTo(x, y);
+        ctx.lineTo(x - ux * size + uy * size * 0.75, y - uy * size - ux * size * 0.75);
+      }
+      need -= len;
+    }
+    ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+
+  // A direction being given: a solid arrow from the plane to the pointer.
+  function arrow(p, [tx, ty]) {
+    const x0 = X(p.x), y0 = Y(p.y), x1 = X(tx), y1 = Y(ty), len = Math.hypot(x1 - x0, y1 - y0), from = SIZE * U * 1.5;
+    if (len <= from + 4) return;
+    const ux = (x1 - x0) / len, uy = (y1 - y0) / len, head = Math.max(9, 0.02 * U);
+    ctx.lineWidth = Math.max(2.5, 0.0045 * U); ctx.strokeStyle = BLUE; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x0 + ux * from, y0 + uy * from); ctx.lineTo(x1, y1);
+    ctx.moveTo(x1 - ux * head - uy * head * 0.7, y1 - uy * head + ux * head * 0.7); ctx.lineTo(x1, y1);
+    ctx.lineTo(x1 - ux * head + uy * head * 0.7, y1 - uy * head - ux * head * 0.7);
+    ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+  }
+
+  // The rest of a plane's route, from where it is now.
+  function route(p) {
+    const pts = [[p.x, p.y], ...p.path];
+    if (p.state === 'air' && p.land !== null) { const [ax, ay] = along(p.land); pts.push(ENDS[p.land], [ENDS[p.land][0] + ax * STOP, ENDS[p.land][1] + ay * STOP]); }
+    return pts;
+  }
+
+  function drawPlane(p) {
+    const s = SIZE * U, held = drawing && drawing.p === p;
+    if (hover === p) {                                              // under the mouse: a ring says it can be picked up
+      ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), s * 1.75, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(41,151,255,0.16)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = BLUE; ctx.stroke();
+    }
+    const x = X(p.x), y = Y(p.y), fade = p.state === 'landing' ? clamp((STOP - p.s) / (STOP * 0.3), 0, 1) : Math.min(p.age / 0.5, 1);
+    if (p.alert || p.hit) {
+      ctx.beginPath(); ctx.arc(x, y, (p.hit ? HIT * 1.6 + 0.02 * Math.sin(clock * 14) : WARN / 2) * U, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = RED; ctx.globalAlpha = p.hit ? 1 : 0.75; ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(p.show); ctx.scale(s, s); ctx.globalAlpha = fade;
+    ctx.beginPath();                                                // fuselage, wings and tail, nose along +x
+    ctx.moveTo(1, 0); ctx.quadraticCurveTo(0.9, 0.15, 0.3, 0.15); ctx.lineTo(-0.9, 0.09); ctx.lineTo(-1, 0); ctx.lineTo(-0.9, -0.09); ctx.lineTo(0.3, -0.15); ctx.quadraticCurveTo(0.9, -0.15, 1, 0);
+    ctx.moveTo(0.3, 0); ctx.lineTo(-0.22, 0.98); ctx.lineTo(-0.46, 0.98); ctx.lineTo(-0.2, 0); ctx.lineTo(-0.46, -0.98); ctx.lineTo(-0.22, -0.98); ctx.closePath();
+    ctx.moveTo(-0.68, 0); ctx.lineTo(-0.94, 0.4); ctx.lineTo(-1.08, 0.4); ctx.lineTo(-0.94, 0); ctx.lineTo(-1.08, -0.4); ctx.lineTo(-0.94, -0.4); ctx.closePath();
+    ctx.fillStyle = p.hit ? RED : held || hover === p ? BLUE : '#f5f5f7'; ctx.fill();
+    ctx.restore();
+    if (p.gate !== null) {                                          // a departure carries the letter of its exit
+      ctx.globalAlpha = fade;
+      const out = p.state === 'parked' ? [UPX, UPY] : [0.7, -0.7];
+      label(NAMES[p.gate], x + out[0] * s * 1.7, y + out[1] * s * 1.7, Math.max(11, s * 0.85), held ? BLUE : '#a1a1a6');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Planes move under a still mouse, so what it is over is worked out afresh for every frame.
+    const live = running && !demo && phase === 'play';
+    hover = live && mouse && !drawing ? pick(...toMap(mouse)) : null;
+    const cursor = live && (hover || drawing) ? 'pointer' : '';
+    if (document.body.style.cursor !== cursor) document.body.style.cursor = cursor;
+    planned = live && drawing ? plan(drawing) : null;
+    // Everything on the map is seen through the window, whatever the zoom.
+    ctx.save(); view(); ctx.clip();
+    drawMap();
+    // Routes: the ones planes are flying, and in blue what letting go of the drag would set.
+    for (const p of planes) {
+      if (p.state === 'air' && (p.path.length || p.land !== null) && !(planned && drawing.p === p)) chevrons(route(p), 'rgba(255,255,255,0.36)');
+    }
+    if (planned && planned.show) chevrons(planned.show, BLUE, (clock * 1.4) % 1);
+    else if (planned) arrow(drawing.p, planned.tip);
+    else if (live && drawing) {                                     // nothing to set yet: just the line of the drag
+      ctx.beginPath(); ctx.moveTo(X(drawing.p.x), Y(drawing.p.y)); ctx.lineTo(X(drawing.x), Y(drawing.y));
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(41,151,255,0.55)'; ctx.setLineDash([3, 6]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const p of planes) drawPlane(p);
+    ctx.restore();
+    view(); ctx.lineWidth = 1; ctx.strokeStyle = '#2c2c2e'; ctx.stroke();
+  }
+
+  /* ---------- Input and loop ---------- */
+  const toMap = (e) => [clamp((e.clientX - ox) / U + camx, -mw / 2, mw / 2), clamp((e.clientY - oy) / U + camy, -mh / 2, mh / 2)];
+  // The plane that a press at (x, y) would pick up: the nearest one in the air or waiting to depart.
+  function pick(x, y) {
+    let near = null, best = Math.max(0.05, 30 / U);                 // a generous target for a finger
+    for (const p of planes) {
+      const d = far(p, x, y);
+      if ((p.state === 'air' || p.state === 'parked') && d < best) { near = p; best = d; }
+    }
+    return near;
+  }
+  // What letting go of the drag d would do, or null for nothing. `end`: the runway end it is over (to land on, or for a
+  // waiting plane to take off from); `pts`: the route a plane in the air would be given; `show`: a route to draw for it, or `tip`: where a direction's arrow points.
+  function plan(d) {
+    const p = d.p, reach = Math.max(ZONE * 1.15, 24 / U);          // the rings are small on a phone: a finger gets a little more room
+    const gaps = ENDS.map((end) => Math.hypot(d.x - end[0], d.y - end[1])), nearest = gaps.indexOf(Math.min(...gaps));
+    const e = gaps[nearest] < reach ? nearest : -1;
+    if (p.state === 'parked') {                                     // a waiting departure goes only to a runway end
+      if (e < 0) return null;
+      const [ax, ay] = along(e), [ex, ey] = ENDS[e], run = LIFT + 0.18;
+      return { end: e, show: [[p.x, p.y], [ex, ey], [ex + ax * run, ey + ay * run]] };
+    }
+    if (p.state !== 'air' || Math.hypot(d.x - p.x, d.y - p.y) < 0.045) return null;   // let go on the plane itself: no change
+    if (p.gate === null && e >= 0) {                                // an arrival, onto a runway end
+      const pts = approach(p, e), [ax, ay] = along(e);
+      return { end: e, pts, show: [[p.x, p.y], ...pts, [ENDS[e][0] + ax * STOP, ENDS[e][1] + ay * STOP]] };
+    }
+    // Anything else is a direction: through the pointer and straight on. A departure dropped near its exit aims at it.
+    let tx = d.x, ty = d.y;
+    if (p.gate !== null) { const [gx, gy] = gates()[p.gate]; if (Math.hypot(tx - gx, ty - gy) < GATE * 1.4) { tx = gx; ty = gy; } }
+    return { pts: steer(p, tx, ty), tip: [tx, ty] };
+  }
+  // Pointers that are down (id -> [x, y]). One on a plane drags it; one on the empty map slides a zoomed-in map about;
+  // two pinch the map in and out, and slide it with them.
+  const fingers = new Map();
+  let slide = null, pinch = null;
+  const spread = () => { const [a, b] = [...fingers.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 1) }; };
+  window.addEventListener('pointerdown', (e) => {
+    if ((e.target.closest && e.target.closest('button, a')) || !el('panel').hidden) return;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size >= 2) { drawing = slide = null; pinch = spread(); return; }   // a second finger: the drag gives way to a pinch
+    const [x, y] = toMap(e), near = running && !demo && phase === 'play' ? pick(x, y) : null;
+    if (near) drawing = { p: near, x, y, id: e.pointerId };
+    else slide = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') mouse = { clientX: e.clientX, clientY: e.clientY };
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && fingers.size >= 2) {
+      const now = spread();
+      camx -= (now.x - pinch.x) / U; camy -= (now.y - pinch.y) / U;
+      zoomAt(now.d / pinch.d, now.x, now.y);
+      pinch = now;
+    } else if (slide && e.pointerId === slide.id) {
+      camx -= (e.clientX - slide.x) / U; camy -= (e.clientY - slide.y) / U;
+      slide.x = e.clientX; slide.y = e.clientY;
+      frameView();
+    } else if (drawing && e.pointerId === drawing.id) [drawing.x, drawing.y] = toMap(e);
+  });
+  const lift = (e) => {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = null;
+    if (slide && slide.id === e.pointerId) slide = null;
+  };
+  window.addEventListener('pointerup', (e) => {
+    lift(e);
+    if (!drawing || e.pointerId !== drawing.id) return;
+    [drawing.x, drawing.y] = toMap(e);
+    const d = drawing, p = d.p, got = running && phase === 'play' ? plan(d) : null;
+    drawing = null;
+    if (!got) return;
+    if (p.state === 'parked') launch(p, got.end);
+    else { p.path = got.pts; p.land = got.end === undefined ? null : got.end; sound(520, 0.05, 0.1); }
+  });
+  window.addEventListener('pointercancel', (e) => { lift(e); if (drawing && drawing.id === e.pointerId) drawing = null; });
+  // The mouse wheel, or a pinch on a trackpad (which arrives as a wheel with Ctrl held), zooms about the pointer.
+  window.addEventListener('wheel', (e) => {
+    if (!el('panel').hidden) return;
+    e.preventDefault();
+    zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : 0.0016)), e.clientX, e.clientY);
+  }, { passive: false });
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+  window.addEventListener('resize', resize);
+  // Game speed: the two buttons, or the 1 and 2 keys.
+  const speeds = [...document.querySelectorAll('.speed button')];
+  const setRate = (r) => { rate = r; for (const b of speeds) { const on = +b.dataset.rate === r; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } };
+  for (const b of speeds) b.addEventListener('click', () => { setRate(+b.dataset.rate); b.blur(); });
+  window.addEventListener('keydown', (e) => { if (e.key === '1' || e.key === '2') setRate(+e.key); });
+  el('play').addEventListener('click', start);
+  el('share').addEventListener('click', shareCard);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    if (dt > 0) for (let i = 0; i < rate && running; i++) step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  resize();
+  if (demo) start();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

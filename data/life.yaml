@@ -32,6 +32,8 @@ cells:
     photo: travelling
     focus: "40% 60%"
     credit: "Queenstown"
+    link: "Travel with me"          # opens the air traffic game in static/games/air-traffic/
+    link_url: "/games/air-traffic/"
   - id: soccer
     name: Soccer
     title: "Real Madrid"
